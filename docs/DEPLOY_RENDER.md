@@ -1,43 +1,60 @@
 # Deploy to Render
 
-## 1. Push to GitHub (already done if you used the setup script)
+**GitHub repo:** https://github.com/qasimexpo/clearpick
 
-## 2. Create Render service
+## Quick deploy (5 minutes)
 
-1. Go to [https://dashboard.render.com](https://dashboard.render.com)
-2. **New +** → **Blueprint** → connect your GitHub repo
-3. Render reads `render.yaml` and creates the web service
+### Step 1 — Connect Render to GitHub
 
-Or manually: **New +** → **Web Service** → connect repo:
-- **Build command:** `./build.sh`
-- **Start command:** `gunicorn config.wsgi:application --bind 0.0.0.0:$PORT`
+1. Sign up / log in at [https://dashboard.render.com](https://dashboard.render.com)
+2. Click **New +** → **Blueprint**
+3. Connect GitHub and select **`qasimexpo/clearpick`**
+4. Click **Deploy Blueprint**
 
-## 3. Required environment variables (Render dashboard → Environment)
+### Step 2 — Set secret environment variables
 
-| Variable | Value |
-|----------|-------|
-| `DATABASE_URL` | Your Neon PostgreSQL connection string |
-| `SECRET_KEY` | Django secret (or use auto-generated) |
-| `DEBUG` | `False` |
-| `SITE_NAME` | `ClearPick` |
+Before or right after deploy, open the **clearpick** web service → **Environment** and add:
+
+| Key | Value |
+|-----|-------|
+| `DATABASE_URL` | Copy from your local `.env` (Neon connection string) |
 | `ADMIN_PASSWORD` | Your admin password |
-| `ADMIN_EMAIL` | Your email |
+| `ADMIN_EMAIL` | `qasimriaz.mdk@gmail.com` |
+| `SECRET_KEY` | Copy from your local `.env` |
 
-`RENDER_EXTERNAL_HOSTNAME` is set automatically by Render.
+Render auto-sets `RENDER_EXTERNAL_HOSTNAME` — no action needed.
 
-## 4. After first deploy
+### Step 3 — Seed content (first time only)
 
-Open the Render **Shell** for your service and run:
+After deploy succeeds, open **Shell** in the Render dashboard and run:
 
 ```bash
 python manage.py create_admin
 python manage.py fix_images
+python manage.py seed_data
 python manage.py seed_baby_kids
 python manage.py seed_blogs
 ```
 
-## 5. Your live URL
+### Step 4 — Your live URL
 
-`https://clearpick.onrender.com` (or the name Render assigns)
+```text
+https://clearpick.onrender.com
+```
 
-Use this URL for **Amazon Associates** signup.
+(Exact URL shown on your Render service page.)
+
+Use this URL for **Amazon Associates** website registration.
+
+---
+
+## Manual web service setup (alternative)
+
+**New +** → **Web Service** → repo `qasimexpo/clearpick`:
+
+- **Branch:** `master`
+- **Build command:** `./build.sh`
+- **Start command:** `gunicorn config.wsgi:application --bind 0.0.0.0:$PORT`
+- **Plan:** Free
+
+Set the same environment variables as above.
