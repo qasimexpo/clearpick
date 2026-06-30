@@ -4,6 +4,7 @@ from . import views
 
 urlpatterns = [
     path("", views.HomeView.as_view(), name="home"),
+    path("deals/", views.DealsListView.as_view(), name="deals_list"),
     path("guides/<slug:slug>/", views.GuideDetailView.as_view(), name="guide_detail"),
     path("category/<slug:slug>/", views.CategoryListView.as_view(), name="category_list"),
     path("blogs/", views.BlogListView.as_view(), name="blog_list"),

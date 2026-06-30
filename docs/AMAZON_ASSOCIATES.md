@@ -1,5 +1,7 @@
 # Amazon Associates Setup
 
+ClearPick launches with **Amazon + Walmart**. See [WALMART_AFFILIATES.md](WALMART_AFFILIATES.md) for Walmart setup.
+
 Commissions come from the **Amazon Associates program**, not from logging into Amazon.
 
 ## Steps
@@ -21,13 +23,14 @@ Commissions come from the **Amazon Associates program**, not from logging into A
      ```
 5. **Import products:**
    ```bash
-   python manage.py seed_baby_kids    # works without API keys
-   python manage.py import_amazon_products   # requires PA-API keys
+   python manage.py import_amazon_products --curated   # 57 products, no API keys
+   python manage.py import_walmart_products            # 12 Walmart products
+   python manage.py import_amazon_products             # requires PA-API keys
    ```
 
 ## How affiliate links work
 
-Every "Check Price on Amazon" button goes through `/out/<product-id>/`, which:
+Every "Check Price on Amazon" (or Walmart) button goes through `/out/<product-id>/`, which:
 
 1. Logs the click
 2. Redirects to `https://www.amazon.com/dp/ASIN?tag=YOUR-TAG-20`

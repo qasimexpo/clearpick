@@ -50,7 +50,7 @@
                 <div class="hidden lg:flex items-center gap-5 text-sm font-semibold text-navy/80">
                     <a href="{% url 'home' %}" class="hover:text-coral transition-colors">Reviews</a>
                     <a href="{% url 'blog_list' %}" class="hover:text-coral transition-colors">Blog</a>
-                    <a href="{% url 'home' %}#daily-deals" class="hover:text-coral transition-colors">Deals</a>
+                    <a href="{% url 'deals_list' %}" class="hover:text-coral transition-colors">Deals</a>
                     {% for cat in nav_categories %}
                     <div class="mega-trigger relative">
                         <a href="{% url 'category_list' cat.slug %}" class="hover:text-coral flex items-center gap-1 transition-colors">
@@ -104,7 +104,7 @@
                 </form>
                 <a href="{% url 'home' %}" class="block text-sm font-semibold py-2">Reviews</a>
                 <a href="{% url 'blog_list' %}" class="block text-sm font-semibold py-2">Blog</a>
-                <a href="{% url 'home' %}#daily-deals" class="block text-sm font-semibold py-2">Deals</a>
+                <a href="{% url 'deals_list' %}" class="block text-sm font-semibold py-2">Deals</a>
                 {% for cat in nav_categories %}
                 <details class="border-b border-warm pb-2">
                     <summary class="text-sm font-semibold py-2 cursor-pointer">{{ cat.name }}</summary>

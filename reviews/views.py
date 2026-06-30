@@ -1,11 +1,51 @@
 from django.contrib import messages
 from django.db.models import Q
 from django.http import HttpResponseRedirect
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.generic import DetailView, ListView
 
 from .amazon import get_redirect_url
+from .deals_filters import filter_deals_queryset, get_deals_filter_context, build_query_string
 from .models import BlogPost, Category, ClickEvent, Guide, Product, Subscriber
+
+
+class DealsListView(ListView):
+    model = Product
+    template_name = "reviews/deals_list.html"
+    context_object_name = "products"
+    paginate_by = 24
+
+    def get_queryset(self):
+        qs, self._filter_params = filter_deals_queryset(self.request)
+        return qs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update(get_deals_filter_context(self._filter_params))
+        context["total_unfiltered"] = Product.objects.count()
+        page = self.request.GET.get("page", "")
+        exclude = frozenset({"page"})
+        if page:
+            exclude = frozenset()
+        context["pagination_query"] = build_query_string(self._filter_params, exclude=frozenset({"page"}))
+        return context
+
+    def render_to_response(self, context, **response_kwargs):
+        if self.request.headers.get("X-Requested-With") == "XMLHttpRequest":
+            if self.request.headers.get("X-Deals-Append") == "1":
+                return render(
+                    self.request,
+                    "reviews/partials/deals_append.html",
+                    context,
+                    **response_kwargs,
+                )
+            return render(
+                self.request,
+                "reviews/partials/deals_results.html",
+                context,
+                **response_kwargs,
+            )
+        return super().render_to_response(context, **response_kwargs)
 
 
 class HomeView(ListView):
@@ -21,7 +61,9 @@ class HomeView(ListView):
             Guide.objects.filter(is_featured=True).select_related("category").first()
             or Guide.objects.select_related("category").first()
         )
-        context["daily_deals"] = Product.objects.filter(is_daily_deal=True)[:12]
+        context["daily_deals"] = Product.objects.filter(is_daily_deal=True).order_by("-created_at")[:12]
+        context["total_products"] = Product.objects.count()
+        context["total_daily_deals"] = Product.objects.filter(is_daily_deal=True).count()
         context["latest_blogs"] = BlogPost.objects.select_related("category")[:4]
         context["featured_blog"] = BlogPost.objects.filter(is_featured=True).select_related("category").first()
         context["category_sections"] = []
@@ -74,7 +116,17 @@ class BlogListView(ListView):
     paginate_by = 12
 
     def get_queryset(self):
-        return BlogPost.objects.select_related("category").prefetch_related("recommended_products")
+        qs = BlogPost.objects.select_related("category").prefetch_related("recommended_products")
+        category_slug = self.request.GET.get("category", "").strip()
+        if category_slug:
+            qs = qs.filter(category__slug=category_slug)
+        return qs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["categories"] = Category.objects.order_by("name")
+        context["active_category"] = self.request.GET.get("category", "").strip()
+        return context
 
 
 class BlogDetailView(DetailView):

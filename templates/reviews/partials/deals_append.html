@@ -1,0 +1,13 @@
+{% for product in products %}
+{% include "reviews/partials/deal_card.html" %}
+{% endfor %}
+{% if page_obj.has_next %}
+<div id="deals-load-more-sentinel"
+     class="col-span-full flex justify-center py-10"
+     data-next-page="{{ page_obj.next_page_number }}"
+     data-total-pages="{{ page_obj.paginator.num_pages }}">
+    <p class="text-sm text-navy/50" id="deals-load-more-label">Scroll for more products…</p>
+</div>
+{% else %}
+<div id="deals-load-more-sentinel" class="hidden" data-next-page="" data-total-pages="{{ page_obj.paginator.num_pages }}"></div>
+{% endif %}

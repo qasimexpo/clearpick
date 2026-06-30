@@ -11,7 +11,7 @@
         <p class="text-base font-bold text-coral mt-1">{{ product.price_display }}</p>
         <a href="{% url 'track_and_redirect' product.id %}" rel="nofollow sponsored" target="_blank"
            class="mt-auto pt-2 inline-block text-center bg-coral hover:bg-coral/90 text-white font-semibold py-2 px-3 rounded-lg text-xs transition-colors">
-            Check Price on Amazon
+            {{ product.checkout_cta }}
         </a>
     </div>
 </article>

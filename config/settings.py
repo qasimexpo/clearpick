@@ -160,3 +160,8 @@ AMAZON_PARTNER_TAG = env("AMAZON_PARTNER_TAG", default=AMAZON_ASSOCIATE_TAG)
 AMAZON_REGION = env("AMAZON_REGION", default="us-east-1")
 AMAZON_HOST = env("AMAZON_HOST", default="webservices.amazon.com")
 AMAZON_MARKETPLACE = env("AMAZON_MARKETPLACE", default="www.amazon.com")
+
+# Walmart Affiliates (Impact) — https://affiliates.walmart.com/
+# After approval, copy your goto link prefix from Impact dashboard, e.g.:
+# https://goto.walmart.com/c/23778/YOUR_PUBLISHER_ID/9369
+WALMART_GOTO_BASE = env("WALMART_GOTO_BASE", default="")

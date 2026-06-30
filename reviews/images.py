@@ -1,30 +1,53 @@
-"""Reliable product and hero image URLs (Unsplash CDN)."""
+"""Product images (Amazon CDN) and editorial hero images (local static assets)."""
 
+from reviews.amazon import amazon_image_url
+
+HERO_ASIN = "B08QQ59L7D"
+
+
+def static_image(path: str) -> str:
+    return f"/static/images/{path}"
+
+
+def blog_image_url(slug: str) -> str:
+    """Unique editorial hero per blog post."""
+    return f"https://picsum.photos/seed/clearpick-blog-{slug}/1200/675"
+
+
+EDITORIAL_IMAGES = {
+    "guide_baby_kids": static_image("guides/baby-kids-hero.png"),
+    "blog_nursery": static_image("blogs/nursery-essentials.png"),
+    "blog_toys": static_image("blogs/budget-toys.png"),
+    "blog_deals": static_image("blogs/daily-deals.png"),
+}
+
+GUIDE_SLUG_IMAGES = {
+    "best-baby-kids-picks-under-100": EDITORIAL_IMAGES["guide_baby_kids"],
+}
+
+BLOG_SLUG_IMAGES = {
+    "nursery-essentials-new-parents": EDITORIAL_IMAGES["blog_nursery"],
+    "best-budget-baby-toys": EDITORIAL_IMAGES["blog_toys"],
+    "daily-deals-worth-buying": EDITORIAL_IMAGES["blog_deals"],
+}
+
+# Amazon product thumbnails (affiliate listings)
 IMAGES = {
-    "baby": "https://images.unsplash.com/photo-1515488042361-ee00e945e4ab?auto=format&fit=crop&w=800&q=80",
-    "toys": "https://images.unsplash.com/photo-1558060370-d644479cb6e7?auto=format&fit=crop&w=800&q=80",
-    "laptop": "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=800&q=80",
-    "headphones": "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=800&q=80",
-    "diaper_bag": "https://images.unsplash.com/photo-1596464716127-f2a82984de8b?auto=format&fit=crop&w=800&q=80",
-    "bottles": "https://images.unsplash.com/photo-1584834366007-ae2a52d7744d?auto=format&fit=crop&w=800&q=80",
-    "walker": "https://images.unsplash.com/photo-1516627145497-ae6968895b74?auto=format&fit=crop&w=800&q=80",
-    "play_gym": "https://images.unsplash.com/photo-1515488042361-ee00e945e4ab?auto=format&fit=crop&w=800&q=80",
-    "high_chair": "https://images.unsplash.com/photo-1586281380349-632531db7ed4?auto=format&fit=crop&w=800&q=80",
-    "blocks": "https://images.unsplash.com/photo-1587654780291-39c9404d746b?auto=format&fit=crop&w=800&q=80",
-    "sound_machine": "https://images.unsplash.com/photo-1584100596663-83196a093393?auto=format&fit=crop&w=800&q=80",
-    "cup": "https://images.unsplash.com/photo-1584834366007-ae2a52d7744d?auto=format&fit=crop&w=800&q=80",
-    "play_mat": "https://images.unsplash.com/photo-1555252333-9f8e92e65df9?auto=format&fit=crop&w=800&q=80",
-    "tech": "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=800&q=80",
-    "home": "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=800&q=80",
-    "blog_nursery": "https://images.unsplash.com/photo-1555252333-9f8e92e65df9?auto=format&fit=crop&w=1200&q=80",
-    "blog_travel": "https://images.unsplash.com/photo-1586281380349-632531db7ed4?auto=format&fit=crop&w=1200&q=80",
-    "blog_tech": "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=1200&q=80",
-    "blog_deals": "https://images.unsplash.com/photo-1607083206869-4c7d2294dd12?auto=format&fit=crop&w=1200&q=80",
-    "default": "https://images.unsplash.com/photo-1472851294608-062f824d29cc?auto=format&fit=crop&w=800&q=80",
+    "baby": amazon_image_url(HERO_ASIN),
+    "toys": amazon_image_url("B08F7PTF53"),
+    "diaper_bag": amazon_image_url("B08QQ59L7D"),
+    "bottles": amazon_image_url("B07DCRDM4H"),
+    "walker": amazon_image_url("B07Y3H4N4K"),
+    "play_gym": amazon_image_url("B00DJUK80S"),
+    "high_chair": amazon_image_url("B07FNB39H2"),
+    "blocks": amazon_image_url("B08F7PTF53"),
+    "sound_machine": amazon_image_url("B07BRB3X2V"),
+    "cup": amazon_image_url("B00MRK2WIQ"),
+    "default": amazon_image_url(HERO_ASIN),
 }
 
 PRODUCT_KEYWORDS = [
-    (["diaper", "skip hop", "backpack"], "diaper_bag"),
+    (["diaper", "skip hop", "backpack", "genie"], "diaper_bag"),
     (["bottle", "avent", "nuk"], "bottles"),
     (["walker", "vtech"], "walker"),
     (["piano", "gym", "fisher"], "play_gym"),
@@ -32,10 +55,17 @@ PRODUCT_KEYWORDS = [
     (["block", "melissa"], "blocks"),
     (["hatch", "sound"], "sound_machine"),
     (["munchkin", "cup"], "cup"),
-    (["lovevery", "play"], "play_mat"),
-    (["macbook", "laptop", "dell", "acer"], "laptop"),
-    (["headphone", "sony", "xm5"], "headphones"),
+    (["monitor", "infant optics"], "baby"),
+    (["swaddle", "boppy", "thermometer"], "baby"),
 ]
+
+
+def editorial_image_for_guide(slug: str) -> str:
+    return GUIDE_SLUG_IMAGES.get(slug, EDITORIAL_IMAGES["guide_baby_kids"])
+
+
+def editorial_image_for_blog(slug: str) -> str:
+    return BLOG_SLUG_IMAGES.get(slug, blog_image_url(slug))
 
 
 def image_for_product(name: str) -> str:

@@ -45,6 +45,13 @@ def build_affiliate_url(asin: str) -> str:
     return base
 
 
+def amazon_image_url(asin: str) -> str:
+    """Resolve best available product image URL for an ASIN."""
+    from .product_images import resolve_product_image_url
+
+    return resolve_product_image_url(asin)
+
+
 def ensure_tagged_url(url: str) -> str:
     tag = settings.AMAZON_ASSOCIATE_TAG or settings.AMAZON_PARTNER_TAG
     if not tag or not url:
@@ -58,9 +65,9 @@ def ensure_tagged_url(url: str) -> str:
 
 
 def get_redirect_url(product) -> str:
-    if product.asin:
-        return build_affiliate_url(product.asin)
-    return ensure_tagged_url(product.affiliate_url)
+    from .affiliates import get_redirect_url as _redirect
+
+    return _redirect(product)
 
 
 def _sign(key: bytes, msg: str) -> bytes:
@@ -125,24 +132,48 @@ def _parse_price(amount_str: str | None) -> Decimal | None:
     if not amount_str:
         return None
     try:
-        return Decimal(amount_str)
+        value = Decimal(str(amount_str))
+        # PA-API Amount is in cents for USD
+        if value > 500:
+            value = value / 100
+        return value
     except Exception:
         return None
+
+
+def _parse_display_price(display: str | None) -> Decimal | None:
+    if not display:
+        return None
+    import re
+
+    match = re.search(r"[\d,.]+", display.replace(",", ""))
+    if match:
+        try:
+            return Decimal(match.group())
+        except Exception:
+            return None
+    return None
 
 
 def _parse_item(item: dict[str, Any]) -> dict[str, Any]:
     asin = item.get("ASIN", "")
     title = item.get("ItemInfo", {}).get("Title", {}).get("DisplayValue", "")
     images = item.get("Images", {}).get("Primary", {}).get("Large", {})
-    image_url = images.get("URL", "")
+    image_url = images.get("URL", "") or amazon_image_url(asin)
 
     listings = item.get("Offers", {}).get("Listings", [])
     price = None
+    original_price = None
     if listings:
-        price = _parse_price(listings[0].get("Price", {}).get("Amount"))
-
-    savings = item.get("Offers", {}).get("Listings", [{}])[0].get("SavingBasis", {})
-    original_price = _parse_price(savings.get("Amount")) if savings else None
+        listing = listings[0]
+        price_data = listing.get("Price", {})
+        price = _parse_price(price_data.get("Amount"))
+        if price is None:
+            price = _parse_display_price(price_data.get("DisplayAmount"))
+        savings = listing.get("SavingBasis", {})
+        original_price = _parse_price(savings.get("Amount")) if savings else None
+        if original_price is None and savings:
+            original_price = _parse_display_price(savings.get("DisplayAmount"))
 
     return {
         "asin": asin,
@@ -168,7 +199,9 @@ def _paapi_request(endpoint: str, target: str, payload: dict) -> dict | None:
 
     try:
         response = requests.post(endpoint, data=body, headers=headers, timeout=15)
-        response.raise_for_status()
+        if response.status_code != 200:
+            logger.warning("PA-API error %s: %s", response.status_code, response.text[:500])
+            return None
         return response.json()
     except Exception as exc:
         logger.warning("PA-API request failed: %s", exc)
@@ -234,6 +267,27 @@ def _base_payload() -> dict[str, Any]:
             "Offers.Listings.SavingBasis",
         ],
     }
+
+
+def fetch_products_by_asins(asins: list[str]) -> list[dict[str, Any]]:
+    """Fetch up to 10 ASINs per PA-API request."""
+    if not is_api_configured() or not asins:
+        return []
+
+    results = []
+    for i in range(0, len(asins), 10):
+        batch = asins[i : i + 10]
+        payload = {**_base_payload(), "ItemIds": batch}
+        data = _paapi_request(
+            PAAPI_ENDPOINT,
+            "com.amazon.paapi5.v1.ProductAdvertisingAPIv1.GetItems",
+            payload,
+        )
+        if not data:
+            continue
+        for item in data.get("ItemsResult", {}).get("Items", []):
+            results.append(_parse_item(item))
+    return results
 
 
 def fetch_product_by_asin(asin: str) -> dict[str, Any] | None:

@@ -40,6 +40,10 @@ class Guide(models.Model):
 
 
 class Product(models.Model):
+    class Merchant(models.TextChoices):
+        AMAZON = "Amazon", "Amazon"
+        WALMART = "Walmart", "Walmart"
+
     class AwardBadge(models.TextChoices):
         OUR_PICK = "Our Pick", "Our Pick"
         RUNNER_UP = "Runner Up", "Runner Up"
@@ -50,6 +54,7 @@ class Product(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=255)
     asin = models.CharField(max_length=20, blank=True, default="", db_index=True)
+    walmart_item_id = models.CharField(max_length=20, blank=True, default="", db_index=True)
     guide = models.ForeignKey(
         Guide,
         related_name="products",
@@ -68,7 +73,11 @@ class Product(models.Model):
     price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     original_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     price_display = models.CharField(max_length=50)
-    merchant = models.CharField(max_length=100, default="Amazon")
+    merchant = models.CharField(
+        max_length=100,
+        choices=Merchant.choices,
+        default=Merchant.AMAZON,
+    )
     image_url = models.URLField()
     affiliate_url = models.URLField()
     is_daily_deal = models.BooleanField(default=False)
@@ -108,13 +117,14 @@ class Product(models.Model):
     def has_discount(self):
         return self.discount_percent is not None and self.discount_percent > 0
 
-    def save(self, *args, **kwargs):
-        from .amazon import build_affiliate_url, ensure_tagged_url
+    @property
+    def checkout_cta(self) -> str:
+        return f"Check Price on {self.merchant}"
 
-        if self.asin:
-            self.affiliate_url = build_affiliate_url(self.asin)
-        elif self.affiliate_url:
-            self.affiliate_url = ensure_tagged_url(self.affiliate_url)
+    def save(self, *args, **kwargs):
+        from .affiliates import refresh_product_affiliate_url
+
+        refresh_product_affiliate_url(self)
         super().save(*args, **kwargs)
 
 

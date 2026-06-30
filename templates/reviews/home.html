@@ -73,15 +73,20 @@
 
 <section id="daily-deals" class="border-t border-warm bg-navy/5">
     <div class="max-w-7xl mx-auto px-4 py-10">
-        <h2 class="font-serif text-2xl font-bold text-navy mb-1">Daily deals</h2>
-        <p class="text-navy/60 text-sm mb-8">Price drops on products we already love</p>
+        <div class="flex items-center justify-between mb-1">
+            <h2 class="font-serif text-2xl font-bold text-navy">Daily deals</h2>
+            <a href="{% url 'deals_list' %}" class="text-sm font-semibold text-coral hover:underline">
+                View all {{ total_products }} products →
+            </a>
+        </div>
+        <p class="text-navy/60 text-sm mb-8">Price drops on products we already love · showing {{ daily_deals|length }} of {{ total_daily_deals }} deals</p>
 
         {% if daily_deals %}
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
             {% for product in daily_deals %}
             <article class="bg-white border border-warm rounded-xl p-4 flex flex-col hover:shadow-lg transition-shadow">
                 <div class="aspect-square bg-cream rounded-lg p-3 mb-3 flex items-center justify-center">
-                    <img src="{{ product.image_url }}" alt="{{ product.name }}" class="max-h-full max-w-full object-contain" loading="lazy">
+                    {% include "reviews/partials/product_image.html" with product=product class="max-h-full max-w-full object-contain" %}
                 </div>
                 <h3 class="font-semibold text-sm text-navy leading-snug flex-grow">{{ product.name }}</h3>
                 <div class="mt-2">
@@ -98,11 +103,19 @@
                 </div>
                 <a href="{% url 'track_and_redirect' product.id %}" rel="nofollow sponsored" target="_blank"
                    class="mt-3 block w-full text-center bg-coral hover:bg-coral/90 text-white font-semibold py-2.5 px-4 rounded-lg text-sm transition-colors">
-                    Check Price on Amazon
+                    {{ product.checkout_cta }}
                 </a>
             </article>
             {% endfor %}
         </div>
+        {% if total_daily_deals > daily_deals|length %}
+        <div class="text-center mt-8">
+            <a href="{% url 'deals_list' %}?deals=1"
+               class="inline-block bg-white border border-warm hover:border-coral text-navy font-semibold py-3 px-6 rounded-xl transition-colors">
+                See all {{ total_daily_deals }} daily deals
+            </a>
+        </div>
+        {% endif %}
         {% endif %}
     </div>
 </section>

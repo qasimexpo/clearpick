@@ -10,7 +10,9 @@ class ProductInline(admin.StackedInline):
     extra = 1
     fields = (
         "name",
+        "merchant",
         "asin",
+        "walmart_item_id",
         "award_badge",
         "description",
         "pros",
@@ -18,7 +20,6 @@ class ProductInline(admin.StackedInline):
         "price",
         "original_price",
         "price_display",
-        "merchant",
         "image_url",
         "affiliate_url",
         "is_daily_deal",
@@ -48,7 +49,9 @@ class GuideAdmin(admin.ModelAdmin):
 class ProductAdmin(admin.ModelAdmin):
     list_display = (
         "name",
+        "merchant",
         "asin",
+        "walmart_item_id",
         "guide",
         "award_badge",
         "price",
@@ -57,12 +60,18 @@ class ProductAdmin(admin.ModelAdmin):
         "tag_status",
     )
     list_filter = ("award_badge", "is_daily_deal", "merchant")
-    search_fields = ("name", "asin")
+    search_fields = ("name", "asin", "walmart_item_id")
     readonly_fields = ("click_count", "created_at", "affiliate_link_preview")
     actions = ["import_from_asin"]
 
     @admin.display(description="Affiliate tag")
     def tag_status(self, obj):
+        if obj.merchant == "Walmart":
+            from reviews.walmart import is_walmart_configured
+
+            if is_walmart_configured():
+                return format_html('<span style="color:green;">Walmart Impact</span>')
+            return format_html('<span style="color:orange;">Plain URL</span>')
         url = get_redirect_url(obj)
         tag = url.split("tag=")[-1] if "tag=" in url else "missing"
         if tag == "missing":

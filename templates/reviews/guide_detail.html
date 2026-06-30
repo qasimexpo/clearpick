@@ -87,7 +87,7 @@
                             <tr class="border-b border-gray-100 hover:bg-gray-50">
                                 <td class="p-3">
                                     <div class="flex items-center gap-3">
-                                        <img src="{{ product.image_url }}" alt="" class="w-12 h-12 object-contain bg-gray-50 rounded">
+                                        {% include "reviews/partials/product_image.html" with product=product class="w-12 h-12 object-contain bg-gray-50 rounded" alt="" %}
                                         <span class="font-medium text-gray-900">{{ product.name }}</span>
                                     </div>
                                 </td>
@@ -120,8 +120,7 @@
                     <div class="p-6 md:p-8">
                         <div class="md:flex md:gap-8 mb-6">
                             <div class="md:w-1/3 mb-4 md:mb-0">
-                                <img src="{{ product.image_url }}" alt="{{ product.name }}"
-                                     class="w-full max-w-xs mx-auto object-contain bg-gray-50 rounded-lg p-4">
+                                {% include "reviews/partials/product_image.html" with product=product class="w-full max-w-xs mx-auto object-contain bg-gray-50 rounded-lg p-4" %}
                             </div>
                             <div class="md:w-2/3">
                                 <h3 class="font-serif text-2xl font-bold text-gray-900 mb-2">{{ product.name }}</h3>
@@ -153,7 +152,7 @@
                         </div>
                         <a href="{% url 'track_and_redirect' product.id %}" rel="nofollow sponsored" target="_blank"
                            class="block w-full text-center {% if product.award_badge == 'Our Pick' %}bg-coral hover:bg-coral/90{% else %}bg-navy hover:bg-navy/90{% endif %} text-white font-bold py-4 px-6 rounded-xl text-lg transition-colors">
-                            Check Price on Amazon
+                            {{ product.checkout_cta }}
                         </a>
                     </div>
                 </div>
