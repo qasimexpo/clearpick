@@ -1,7 +1,7 @@
 from django.conf import settings
 from django.db.models import Prefetch
 
-from .models import Category, Guide
+from .models import Category, Guide, Product
 
 
 def site_context(request):
@@ -15,4 +15,5 @@ def site_context(request):
     return {
         "site_name": settings.SITE_NAME,
         "nav_categories": categories,
+        "daily_deals_count": Product.objects.filter(is_daily_deal=True).count(),
     }

@@ -3,158 +3,229 @@
 {% block title %}{{ site_name }} — Independent Reviews & Daily Deals{% endblock %}
 
 {% block content %}
-{% if featured_guide %}
-<section class="max-w-7xl mx-auto px-4 py-10 md:py-14">
-    <a href="{% url 'guide_detail' featured_guide.slug %}" class="group grid md:grid-cols-2 gap-8 items-center">
-        <div class="order-2 md:order-1">
-            <span class="text-xs font-bold uppercase tracking-wider text-sage">{{ featured_guide.category.name }}</span>
-            <h1 class="font-serif text-3xl md:text-5xl font-bold text-navy mt-2 leading-tight group-hover:text-coral transition-colors">
-                {{ featured_guide.title }}
-            </h1>
-            <p class="text-navy/70 mt-4 text-lg leading-relaxed line-clamp-3">{{ featured_guide.intro_text }}</p>
-            <p class="text-sm text-navy/50 mt-4">
-                by {{ featured_guide.author_name }} · Updated {{ featured_guide.updated_at|date:"F j, Y" }}
-            </p>
-        </div>
-        <div class="order-1 md:order-2 aspect-[4/3] bg-cream rounded-2xl overflow-hidden shadow-lg">
-            {% if featured_guide.featured_image_url %}
-            <img src="{{ featured_guide.featured_image_url }}" alt="{{ featured_guide.title }}"
-                 class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy">
-            {% endif %}
-        </div>
-    </a>
-</section>
-{% endif %}
-
-<!-- Blog spotlight -->
-{% if latest_blogs %}
-<section class="border-t border-warm bg-white">
-    <div class="max-w-7xl mx-auto px-4 py-10">
-        <div class="flex items-center justify-between mb-6">
-            <h2 class="font-serif text-2xl font-bold text-navy">From the blog</h2>
-            <a href="{% url 'blog_list' %}" class="text-sm font-semibold text-coral hover:underline">See all posts →</a>
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {% for blog in latest_blogs %}
-            <a href="{% url 'blog_detail' blog.slug %}" class="group block bg-cream border border-warm rounded-xl overflow-hidden hover:shadow-md transition-shadow">
-                <div class="aspect-video overflow-hidden">
-                    <img src="{{ blog.featured_image_url }}" alt="" class="w-full h-full object-cover group-hover:scale-105 transition-transform" loading="lazy">
-                </div>
-                <div class="p-4">
-                    <span class="text-xs font-bold text-sage uppercase">{{ blog.category.name }}</span>
-                    <h3 class="font-serif font-bold text-navy mt-1 group-hover:text-coral transition-colors line-clamp-2">{{ blog.title }}</h3>
-                    <p class="text-xs text-navy/50 mt-2">{{ blog.published_at|timesince }} ago</p>
-                </div>
-            </a>
-            {% endfor %}
-        </div>
-    </div>
-</section>
-{% endif %}
-
-<section class="border-t border-warm">
-    <div class="max-w-7xl mx-auto px-4 py-10">
-        <h2 class="font-serif text-2xl font-bold text-navy mb-6">The latest reviews</h2>
-        {% if latest_guides %}
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-6">
-            {% for guide in latest_guides %}
-            <article class="border-b border-warm pb-6">
-                <a href="{% url 'guide_detail' guide.slug %}" class="group">
-                    <span class="text-xs text-navy/40">{{ guide.updated_at|timesince }} ago</span>
-                    <h3 class="font-serif text-lg font-bold text-navy mt-1 group-hover:text-coral transition-colors leading-snug">{{ guide.title }}</h3>
-                    <p class="text-sm text-navy/60 mt-1">by {{ guide.author_name }}</p>
+{# ── Hero: green gradient + orange CTA ── #}
+<section class="bg-gradient-to-br from-emerald-50/80 via-white to-orange-50/30 border-b border-gray-100">
+    <div class="page-container py-16 lg:py-20">
+        {% if featured_guide %}
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+            <div>
+                <p class="text-xs font-sans font-semibold uppercase tracking-wide text-emerald-700 mb-4">Featured Guide</p>
+                <h1 class="text-4xl lg:text-5xl xl:text-6xl font-serif font-bold tracking-tight text-gray-900 leading-tight">
+                    {{ featured_guide.title }}
+                </h1>
+                <p class="font-sans text-gray-600 mt-6 text-lg leading-relaxed line-clamp-3">{{ featured_guide.intro_text }}</p>
+                <p class="font-sans text-sm text-gray-500 mt-4">
+                    by {{ featured_guide.author_name }} · Updated {{ featured_guide.updated_at|date:"F j, Y" }}
+                </p>
+                <a href="{% url 'guide_detail' featured_guide.slug %}"
+                   class="inline-block mt-8 bg-orange-500 hover:bg-orange-600 text-white font-sans font-semibold text-sm px-8 py-3.5 rounded-lg shadow-md transition-colors">
+                    Read our full review
                 </a>
-            </article>
-            {% endfor %}
-        </div>
-        {% endif %}
-    </div>
-</section>
-
-<section id="daily-deals" class="border-t border-warm bg-navy/5">
-    <div class="max-w-7xl mx-auto px-4 py-10">
-        <div class="flex items-center justify-between mb-1">
-            <h2 class="font-serif text-2xl font-bold text-navy">Daily deals</h2>
-            <a href="{% url 'deals_list' %}" class="text-sm font-semibold text-coral hover:underline">
-                View all {{ total_products }} products →
-            </a>
-        </div>
-        <p class="text-navy/60 text-sm mb-8">Price drops on products we already love · showing {{ daily_deals|length }} of {{ total_daily_deals }} deals</p>
-
-        {% if daily_deals %}
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-            {% for product in daily_deals %}
-            <article class="bg-white border border-warm rounded-xl p-4 flex flex-col hover:shadow-lg transition-shadow">
-                <div class="aspect-square bg-cream rounded-lg p-3 mb-3 flex items-center justify-center">
-                    {% include "reviews/partials/product_image.html" with product=product class="max-h-full max-w-full object-contain" %}
+            </div>
+            <a href="{% url 'guide_detail' featured_guide.slug %}" class="block group" aria-hidden="true">
+                {% if featured_guide.featured_image_url %}
+                <img src="{{ featured_guide.featured_image_url }}" alt="{{ featured_guide.title }}"
+                     class="h-[260px] lg:h-[380px] w-full object-cover rounded-2xl shadow-lg ring-1 ring-emerald-100 group-hover:shadow-xl transition-shadow"
+                     loading="lazy" decoding="async" width="640" height="380">
+                {% else %}
+                <div class="h-[260px] lg:h-[380px] w-full rounded-2xl shadow-lg bg-gradient-to-br from-emerald-100 to-emerald-50 flex items-center justify-center ring-1 ring-emerald-100">
+                    <svg class="w-24 h-24 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0022.5 18.75V5.25A2.25 2.25 0 0020.25 3H3.75A2.25 2.25 0 001.5 5.25v13.5A2.25 2.25 0 003.75 21z"/>
+                    </svg>
                 </div>
-                <h3 class="font-semibold text-sm text-navy leading-snug flex-grow">{{ product.name }}</h3>
-                <div class="mt-2">
-                    {% if product.has_discount %}
-                    <div class="flex items-baseline gap-2 flex-wrap">
-                        <span class="text-lg font-bold text-coral">${{ product.price }}</span>
-                        <span class="text-sm text-navy/40 line-through">${{ product.original_price }}</span>
-                        <span class="text-xs font-bold text-sage bg-sage/10 px-1.5 py-0.5 rounded">{{ product.discount_percent }}% off</span>
-                    </div>
-                    {% else %}
-                    <span class="text-lg font-bold text-coral">{{ product.price_display }}</span>
-                    {% endif %}
-                    <p class="text-xs text-navy/50 mt-1">from {{ product.merchant }}</p>
+                {% endif %}
+            </a>
+        </div>
+        {% else %}
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+            <div>
+                <p class="text-xs font-sans font-semibold uppercase tracking-wide text-emerald-700 mb-4">Independent Reviews</p>
+                <h1 class="text-4xl lg:text-5xl xl:text-6xl font-serif font-bold tracking-tight text-gray-900 leading-tight">{{ site_name }}</h1>
+                <p class="font-sans text-gray-600 mt-6 text-lg leading-relaxed">
+                    Honest buying guides and daily deals for USA &amp; Canada shoppers. We test products so you can shop with confidence.
+                </p>
+                {% if latest_guide_url %}
+                <a href="{{ latest_guide_url }}"
+                   class="inline-block mt-8 bg-orange-500 hover:bg-orange-600 text-white font-sans font-semibold text-sm px-8 py-3.5 rounded-lg shadow-md transition-colors">
+                    Read our full review
+                </a>
+                {% endif %}
+            </div>
+            <div class="h-[260px] lg:h-[380px] w-full rounded-2xl shadow-lg bg-gradient-to-br from-emerald-100 via-emerald-50 to-white flex items-center justify-center ring-1 ring-emerald-100" aria-hidden="true">
+                <div class="text-center px-8">
+                    <svg class="w-20 h-20 text-emerald-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/>
+                    </svg>
+                    <span class="font-serif text-xl text-emerald-700 tracking-tight">{{ site_name }}</span>
                 </div>
-                <a href="{% url 'track_and_redirect' product.id %}" rel="nofollow sponsored" target="_blank"
-                   class="mt-3 block w-full text-center bg-coral hover:bg-coral/90 text-white font-semibold py-2.5 px-4 rounded-lg text-sm transition-colors">
-                    {{ product.checkout_cta }}
-                </a>
-            </article>
-            {% endfor %}
-        </div>
-        {% if total_daily_deals > daily_deals|length %}
-        <div class="text-center mt-8">
-            <a href="{% url 'deals_list' %}?deals=1"
-               class="inline-block bg-white border border-warm hover:border-coral text-navy font-semibold py-3 px-6 rounded-xl transition-colors">
-                See all {{ total_daily_deals }} daily deals
-            </a>
-        </div>
-        {% endif %}
-        {% endif %}
-    </div>
-</section>
-
-{% for section in category_sections %}
-<section class="border-t border-warm">
-    <div class="max-w-7xl mx-auto px-4 py-10">
-        <div class="flex items-center justify-between mb-6">
-            <h2 class="font-serif text-2xl font-bold text-navy">{{ section.category.name }}</h2>
-            <a href="{% url 'category_list' section.category.slug %}" class="text-sm font-semibold text-coral hover:underline">See all</a>
-        </div>
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {% with hero=section.guides|first %}
-            {% if hero %}
-            <a href="{% url 'guide_detail' hero.slug %}" class="group lg:row-span-2">
-                <article class="h-full bg-white border border-warm rounded-2xl overflow-hidden hover:shadow-lg transition-shadow">
-                    {% if hero.featured_image_url %}
-                    <div class="aspect-video bg-cream overflow-hidden">
-                        <img src="{{ hero.featured_image_url }}" alt="" class="w-full h-full object-cover group-hover:scale-105 transition-transform" loading="lazy">
-                    </div>
-                    {% endif %}
-                    <div class="p-6">
-                        <h3 class="font-serif text-xl font-bold text-navy group-hover:text-coral transition-colors">{{ hero.title }}</h3>
-                        <p class="text-sm text-navy/70 mt-2 line-clamp-2">{{ hero.intro_text|truncatewords:25 }}</p>
-                    </div>
-                </article>
-            </a>
-            {% endif %}
-            {% endwith %}
-            <div class="space-y-4">
-                {% for guide in section.guides|slice:"1:4" %}
-                <a href="{% url 'guide_detail' guide.slug %}" class="group block bg-white border border-warm rounded-xl p-4 hover:shadow-md transition-shadow">
-                    <h3 class="font-serif font-bold text-navy group-hover:text-coral transition-colors">{{ guide.title }}</h3>
-                    <p class="text-xs text-navy/50 mt-1">by {{ guide.author_name }}</p>
-                </a>
-                {% endfor %}
             </div>
         </div>
+        {% endif %}
     </div>
 </section>
-{% endfor %}
+
+{# ── Explore by Category: story-highlight thumbnails ── #}
+{% if nav_categories %}
+<section id="categories" class="border-b border-gray-100">
+    <div class="page-container py-12 lg:py-14">
+        <h2 class="font-sans text-sm font-bold uppercase tracking-wide text-emerald-700 mb-2 text-center">Explore by Category</h2>
+        <div class="flex flex-wrap justify-center gap-8 md:gap-12 py-8">
+            {% for cat in nav_categories %}
+            <a href="{% url 'category_list' cat.slug %}"
+               class="group flex flex-col items-center cursor-pointer">
+                {% if cat.slug == "cosmetics" %}
+                <img src="https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=150&amp;q=80"
+                     alt="{{ cat.name }}"
+                     class="w-16 h-16 md:w-20 md:h-20 rounded-full object-cover shadow-sm group-hover:shadow-md group-hover:-translate-y-1 group-hover:ring-4 ring-emerald-50 transition-all duration-300"
+                     loading="lazy" decoding="async" width="80" height="80">
+                {% elif cat.slug == "it" %}
+                <img src="https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=150&amp;q=80"
+                     alt="{{ cat.name }}"
+                     class="w-16 h-16 md:w-20 md:h-20 rounded-full object-cover shadow-sm group-hover:shadow-md group-hover:-translate-y-1 group-hover:ring-4 ring-emerald-50 transition-all duration-300"
+                     loading="lazy" decoding="async" width="80" height="80">
+                {% elif cat.slug == "baby-and-kid" %}
+                <img src="https://images.unsplash.com/photo-1476703993599-0035a21b17a9?w=150&amp;q=80"
+                     alt="{{ cat.name }}"
+                     class="w-16 h-16 md:w-20 md:h-20 rounded-full object-cover shadow-sm group-hover:shadow-md group-hover:-translate-y-1 group-hover:ring-4 ring-emerald-50 transition-all duration-300"
+                     loading="lazy" decoding="async" width="80" height="80">
+                {% elif cat.slug == "style" %}
+                <img src="https://images.unsplash.com/photo-1445205170230-053b83016050?w=150&amp;q=80"
+                     alt="{{ cat.name }}"
+                     class="w-16 h-16 md:w-20 md:h-20 rounded-full object-cover shadow-sm group-hover:shadow-md group-hover:-translate-y-1 group-hover:ring-4 ring-emerald-50 transition-all duration-300"
+                     loading="lazy" decoding="async" width="80" height="80">
+                {% elif cat.slug == "women" %}
+                <img src="https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=150&amp;q=80"
+                     alt="{{ cat.name }}"
+                     class="w-16 h-16 md:w-20 md:h-20 rounded-full object-cover shadow-sm group-hover:shadow-md group-hover:-translate-y-1 group-hover:ring-4 ring-emerald-50 transition-all duration-300"
+                     loading="lazy" decoding="async" width="80" height="80">
+                {% else %}
+                <img src="https://images.unsplash.com/photo-1558618666-fcd25c85f82e?w=150&amp;q=80"
+                     alt="{{ cat.name }}"
+                     class="w-16 h-16 md:w-20 md:h-20 rounded-full object-cover shadow-sm group-hover:shadow-md group-hover:-translate-y-1 group-hover:ring-4 ring-emerald-50 transition-all duration-300"
+                     loading="lazy" decoding="async" width="80" height="80">
+                {% endif %}
+                <span class="mt-3 text-sm font-medium text-gray-700 group-hover:text-emerald-700 transition-colors">{{ cat.name }}</span>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+{# ── Latest Reviews: bento grid (4 articles) ── #}
+{% if latest_guides %}
+<section class="bg-gradient-to-b from-white to-emerald-50/30 py-16 border-b border-gray-100">
+    <div class="page-container">
+        <h2 class="font-serif tracking-tight text-gray-900 text-3xl font-bold mb-10">Latest Reviews</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            {% for guide in latest_guides %}
+            {% if forloop.first %}
+            <a href="{% url 'guide_detail' guide.slug %}"
+               class="group md:col-span-2 md:row-span-2 bg-white rounded-xl shadow-sm overflow-hidden flex flex-col hover:-translate-y-1 hover:shadow-lg transition-all duration-300 ring-1 ring-emerald-100/60">
+                {% if guide.featured_image_url %}
+                <div class="aspect-[16/9] overflow-hidden bg-emerald-50/50">
+                    <img src="{{ guide.featured_image_url }}" alt=""
+                         class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500"
+                         loading="lazy" decoding="async" width="800" height="450">
+                </div>
+                {% endif %}
+                <div class="p-6 flex flex-col flex-grow">
+                    <span class="text-xs font-sans font-semibold uppercase tracking-wide text-emerald-700">{{ guide.category.name }}</span>
+                    <h3 class="font-serif tracking-tight text-gray-900 text-2xl lg:text-3xl font-bold mt-2 group-hover:text-emerald-700 transition-colors leading-snug">
+                        {{ guide.title }}
+                    </h3>
+                    <p class="font-sans text-gray-600 mt-3 line-clamp-2">{{ guide.intro_text }}</p>
+                    <p class="font-sans text-sm text-gray-500 mt-4">by {{ guide.author_name }} · {{ guide.updated_at|timesince }} ago</p>
+                </div>
+            </a>
+            {% elif forloop.counter <= 3 %}
+            <a href="{% url 'guide_detail' guide.slug %}"
+               class="group bg-white rounded-xl shadow-sm overflow-hidden flex flex-col hover:-translate-y-1 hover:shadow-lg transition-all duration-300 ring-1 ring-emerald-100/60">
+                {% if guide.featured_image_url %}
+                <div class="aspect-video overflow-hidden bg-emerald-50/50">
+                    <img src="{{ guide.featured_image_url }}" alt=""
+                         class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500"
+                         loading="lazy" decoding="async" width="400" height="225">
+                </div>
+                {% endif %}
+                <div class="p-5 flex flex-col flex-grow">
+                    <span class="text-xs font-sans font-semibold uppercase tracking-wide text-emerald-700">{{ guide.category.name }}</span>
+                    <h3 class="font-serif tracking-tight text-gray-900 text-lg font-bold mt-2 group-hover:text-emerald-700 transition-colors line-clamp-2 leading-snug">
+                        {{ guide.title }}
+                    </h3>
+                    <p class="font-sans text-sm text-gray-500 mt-3">by {{ guide.author_name }}</p>
+                </div>
+            </a>
+            {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+{# ── Daily Deals: 6 items, compact thumbnails, orange CTAs ── #}
+<section id="daily-deals" class="page-container py-16 mb-16">
+    <div class="flex items-center justify-between mb-8">
+        <h2 class="font-serif tracking-tight text-gray-900 text-3xl font-bold">Today's Best Deals</h2>
+        <a href="{% url 'deals_list' %}?deals=1" class="font-sans text-sm font-semibold text-emerald-700 hover:text-emerald-800 hover:underline whitespace-nowrap">
+            View All Deals →
+        </a>
+    </div>
+
+    {% if daily_deals %}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% for product in daily_deals %}
+        <article class="bg-white rounded-xl shadow-sm overflow-hidden flex flex-col ring-1 ring-emerald-100/60 hover:-translate-y-1 hover:shadow-lg transition-all duration-300">
+            <div class="relative h-32 bg-gradient-to-b from-emerald-50/40 to-gray-50 p-3 rounded-t-xl">
+                {% if product.has_discount %}
+                <span class="absolute top-2 right-2 z-10 text-[10px] font-bold uppercase tracking-wider bg-emerald-600 text-white px-2 py-0.5 rounded-full">
+                    {{ product.discount_percent }}% OFF
+                </span>
+                {% endif %}
+                {% include "reviews/partials/product_image.html" with product=product class="w-full h-full object-contain" %}
+            </div>
+            <div class="p-4 flex flex-col flex-grow">
+                {% if product.guide %}
+                <span class="text-xs font-sans font-semibold uppercase tracking-wide text-emerald-700">{{ product.guide.category.name }}</span>
+                {% endif %}
+                <h3 class="font-sans text-gray-900 font-semibold mt-1 line-clamp-2 leading-snug text-sm">
+                    {% if product.guide %}
+                    <a href="{% url 'guide_detail' product.guide.slug %}" class="hover:text-emerald-700 transition-colors">{{ product.name }}</a>
+                    {% else %}
+                    {{ product.name }}
+                    {% endif %}
+                </h3>
+                <div class="mt-auto pt-3">
+                    {% if product.has_discount %}
+                    <div class="flex items-baseline gap-2">
+                        <span class="text-gray-400 line-through font-sans text-sm">${{ product.original_price }}</span>
+                        <span class="text-lg font-bold text-gray-900">${{ product.price }}</span>
+                    </div>
+                    {% elif product.price %}
+                    <span class="text-lg font-bold text-gray-900">${{ product.price }}</span>
+                    {% else %}
+                    <span class="text-lg font-bold text-gray-900">{{ product.price_display }}</span>
+                    {% endif %}
+                    <p class="font-sans text-xs text-gray-500 mt-0.5">from {{ product.merchant }}</p>
+                </div>
+                <a href="{% url 'track_and_redirect' product.id %}" rel="nofollow sponsored" target="_blank"
+                   class="mt-3 block w-full text-center bg-orange-500 hover:bg-orange-600 text-white font-sans font-semibold py-2 px-4 rounded-lg shadow-md text-sm transition-colors">
+                    {{ product.checkout_cta }}
+                </a>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    {% if total_daily_deals > daily_deals|length %}
+    <div class="text-center mt-10">
+        <a href="{% url 'deals_list' %}?deals=1"
+           class="inline-block bg-orange-500 hover:bg-orange-600 text-white font-sans font-semibold py-2.5 px-8 rounded-lg shadow-md text-sm transition-colors">
+            See all {{ total_daily_deals }} daily deals
+        </a>
+    </div>
+    {% endif %}
+    {% else %}
+    <p class="font-sans text-gray-600">No deals available right now. Check back soon.</p>
+    {% endif %}
+</section>
 {% endblock %}

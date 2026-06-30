@@ -155,9 +155,11 @@ def get_deals_filter_context(params: dict) -> dict:
         guide = Guide.objects.filter(slug=params["guide"]).first()
         active_filters.append({"key": "guide", "label": guide.title if guide else params["guide"]})
     if params.get("merchant"):
-        active_filters.append({"key": "merchant", "label": params["merchant"]})
+        merchant_label = dict(MERCHANT_OPTIONS).get(params["merchant"], params["merchant"])
+        active_filters.append({"key": "merchant", "label": merchant_label})
     if params.get("badge"):
-        active_filters.append({"key": "badge", "label": params["badge"]})
+        badge_label = dict(BADGE_OPTIONS).get(params["badge"], params["badge"])
+        active_filters.append({"key": "badge", "label": badge_label})
     if params.get("price"):
         label = dict(PRICE_RANGES).get(params["price"], params["price"])
         active_filters.append({"key": "price", "label": label})

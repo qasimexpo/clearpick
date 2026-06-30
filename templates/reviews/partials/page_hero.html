@@ -1,0 +1,67 @@
+{% if variant == "editorial" %}
+<section class="page-container py-10 md:py-14">
+    <a href="{% url 'guide_detail' guide.slug %}" class="group grid md:grid-cols-2 gap-8 items-center">
+        <div class="order-2 md:order-1">
+            <span class="text-xs font-bold uppercase tracking-wider text-sage">{{ guide.category.name }}</span>
+            <h1 class="font-serif text-3xl md:text-5xl font-bold text-navy mt-2 leading-tight group-hover:text-coral transition-colors">
+                {{ guide.title }}
+            </h1>
+            <p class="text-navy/70 mt-4 text-lg leading-relaxed line-clamp-3">{{ guide.intro_text }}</p>
+            <p class="text-sm text-navy/50 mt-4">
+                by {{ guide.author_name }} · Updated {{ guide.updated_at|date:"F j, Y" }}
+            </p>
+            <p class="mt-6">
+                <a href="{% url 'deals_list' %}?deals=1" class="text-sm font-semibold text-coral hover:underline">See today's deals →</a>
+            </p>
+        </div>
+        <div class="order-1 md:order-2 aspect-[4/3] bg-cream rounded-2xl overflow-hidden shadow-lg">
+            {% if guide.featured_image_url %}
+            <img src="{{ guide.featured_image_url }}" alt="{{ guide.title }}"
+                 class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy">
+            {% endif %}
+        </div>
+    </a>
+</section>
+{% elif variant == "fallback" %}
+<section class="page-container py-10 md:py-14">
+    <div class="max-w-3xl">
+        <p class="text-xs font-bold uppercase tracking-wider text-sage mb-2">Independent reviews</p>
+        <h1 class="font-serif text-3xl md:text-5xl font-bold text-navy leading-tight">{{ site_name }}</h1>
+        <p class="text-navy/70 mt-4 text-lg leading-relaxed">Honest buying guides and daily deals for USA &amp; Canada shoppers. We test products so you can shop with confidence.</p>
+        <div class="mt-8 flex flex-wrap gap-3">
+            {% if latest_guide_url %}
+            <a href="{{ latest_guide_url }}" class="btn-primary text-sm">Read our latest review</a>
+            {% endif %}
+            <a href="{% url 'deals_list' %}?deals=1" class="btn-secondary text-sm">See today's deals</a>
+        </div>
+    </div>
+</section>
+{% elif variant == "compact" %}
+<section class="bg-navy text-white">
+    <div class="page-container py-10 md:py-14">
+        {% if eyebrow %}<p class="text-sage text-xs font-bold uppercase tracking-widest mb-2">{{ eyebrow }}</p>{% endif %}
+        <h1 class="font-serif text-3xl md:text-5xl font-bold leading-tight">{{ title }}</h1>
+        {% if subtitle %}<p class="text-white/70 mt-3 max-w-2xl text-lg">{{ subtitle|safe }}</p>{% endif %}
+        {% if chips %}
+        <div class="flex flex-wrap gap-2 mt-6">
+            {% for chip in chips %}
+            <a href="{{ chip.url }}" class="text-sm font-semibold bg-white/10 hover:bg-white/20 border border-white/20 text-white px-4 py-2 rounded-full transition-colors">{{ chip.label }}</a>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% elif variant == "minimal" %}
+<div class="page-container pt-10 pb-2">
+    {% if breadcrumbs %}
+    <nav class="text-sm text-navy/50 mb-4">
+        {% for crumb in breadcrumbs %}
+        {% if crumb.url %}<a href="{{ crumb.url }}" class="hover:text-coral">{{ crumb.label }}</a>{% else %}<span class="text-navy">{{ crumb.label }}</span>{% endif %}
+        {% if not forloop.last %}<span class="mx-2">/</span>{% endif %}
+        {% endfor %}
+    </nav>
+    {% endif %}
+    {% if title %}<h1 class="font-serif text-3xl md:text-4xl font-bold text-navy leading-tight">{{ title }}</h1>{% endif %}
+    {% if subtitle %}<p class="text-navy/60 mt-2">{{ subtitle }}</p>{% endif %}
+</div>
+{% endif %}

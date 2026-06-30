@@ -15,6 +15,10 @@
     var loading = false;
     var observer = null;
     var currentParams = new URLSearchParams(window.location.search);
+    var abortController = null;
+    var dealsUrl = form.getAttribute("data-deals-url") || "/deals/";
+    var guidesApiUrl = form.getAttribute("data-guides-api-url") || "/api/guides/";
+    var appendMode = false;
 
     function serializeForm() {
         var params = new URLSearchParams();
@@ -27,15 +31,46 @@
         return params;
     }
 
-    function setLoading(active) {
+    function syncSortSelects(value) {
+        var hidden = document.getElementById("sort");
+        if (hidden) hidden.value = value;
+        document.querySelectorAll(".deals-sort-select, #sort-bar").forEach(function (sel) {
+            if (sel) sel.value = value;
+        });
+    }
+
+    function setLoading(active, isAppend) {
         loading = active;
         var indicator = document.getElementById("deals-loading-indicator");
         if (indicator) {
             indicator.classList.toggle("hidden", !active);
         }
+        var skeleton = document.getElementById("deals-skeleton");
+        var grid = document.getElementById("deals-grid");
+        if (skeleton && grid && active && !isAppend) {
+            skeleton.classList.remove("hidden");
+            grid.classList.add("deals-grid-loading");
+        } else if (skeleton && grid && !active) {
+            skeleton.classList.add("hidden");
+            grid.classList.remove("deals-grid-loading");
+        }
         var sentinelLabel = document.getElementById("deals-load-more-label");
-        if (sentinelLabel && active) {
+        if (sentinelLabel && active && isAppend) {
             sentinelLabel.textContent = "Loading more products…";
+        }
+    }
+
+    function announceResults(count) {
+        var live = document.getElementById("deals-aria-live");
+        if (live) {
+            live.textContent = "Showing " + count + " products";
+        }
+    }
+
+    function showError(show) {
+        var banner = document.getElementById("deals-error-banner");
+        if (banner) {
+            banner.classList.toggle("hidden", !show);
         }
     }
 
@@ -67,9 +102,50 @@
         if (clearAll) {
             clearAll.addEventListener("click", function () {
                 form.reset();
+                syncSortSelects("featured");
                 fetchDeals(1, false);
             });
         }
+
+        document.querySelectorAll(".deals-suggest-filter").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                if (btn.getAttribute("data-clear-all")) {
+                    form.reset();
+                    syncSortSelects("featured");
+                    fetchDeals(1, false);
+                } else if (btn.getAttribute("data-clear-price")) {
+                    var price = document.getElementById("price");
+                    var minInput = form.querySelector('input[name="min_price"]');
+                    var maxInput = form.querySelector('input[name="max_price"]');
+                    if (price) price.value = "";
+                    if (minInput) minInput.value = "";
+                    if (maxInput) maxInput.value = "";
+                    syncCustomPrice();
+                    fetchDeals(1, false);
+                }
+            });
+        });
+    }
+
+    function bindSortBar() {
+        var sortBar = document.getElementById("sort-bar");
+        if (!sortBar) return;
+        sortBar.addEventListener("change", function () {
+            syncSortSelects(sortBar.value);
+            fetchDeals(1, false);
+        });
+    }
+
+    function bindLoadMore() {
+        var btn = document.getElementById("deals-load-more-btn");
+        if (!btn) return;
+        btn.addEventListener("click", function () {
+            var sentinel = document.getElementById("deals-load-more-sentinel");
+            var nextPage = sentinel && sentinel.getAttribute("data-next-page");
+            if (nextPage && !loading) {
+                fetchDeals(parseInt(nextPage, 10), true);
+            }
+        });
     }
 
     function applyParamsFromClearUrl(clearUrl) {
@@ -88,6 +164,7 @@
                 el.value = value;
             }
         });
+        syncSortSelects(params.get("sort") || "featured");
         syncCustomPrice();
         fetchDeals(1, false);
     }
@@ -105,6 +182,7 @@
         form.querySelectorAll('input[name="deals"]').forEach(function (radio) {
             radio.checked = radio.value === dealsValue;
         });
+        syncSortSelects(params.get("sort") || "featured");
         syncCustomPrice();
     }
 
@@ -132,11 +210,42 @@
         observer.observe(sentinel);
     }
 
+    function updateGuideOptions(categorySlug, selectedGuide) {
+        var guideSelect = document.getElementById("guide");
+        if (!guideSelect) return;
+
+        var url = guidesApiUrl + (categorySlug ? "?category=" + encodeURIComponent(categorySlug) : "");
+        fetch(url)
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                var current = selectedGuide || guideSelect.value;
+                guideSelect.innerHTML = '<option value="">All guides</option>';
+                (data.guides || []).forEach(function (g) {
+                    var opt = document.createElement("option");
+                    opt.value = g.slug;
+                    opt.textContent = g.title;
+                    if (g.slug === current) opt.selected = true;
+                    guideSelect.appendChild(opt);
+                });
+                if (current && !Array.from(guideSelect.options).some(function (o) { return o.value === current; })) {
+                    guideSelect.value = "";
+                }
+            })
+            .catch(function () { /* keep existing options */ });
+    }
+
     function fetchDeals(page, append) {
         if (loading) {
             return;
         }
-        setLoading(true);
+        appendMode = append;
+        setLoading(true, append);
+        showError(false);
+
+        if (abortController) {
+            abortController.abort();
+        }
+        abortController = new AbortController();
 
         var params = serializeForm();
         if (page && page > 1) {
@@ -151,7 +260,9 @@
             headers["X-Deals-Append"] = "1";
         }
 
-        fetch("/deals/?" + params.toString(), { headers: headers })
+        var url = params.toString() ? dealsUrl + "?" + params.toString() : dealsUrl;
+
+        fetch(url, { headers: headers, signal: abortController.signal })
             .then(function (response) {
                 if (!response.ok) {
                     throw new Error("Request failed");
@@ -173,10 +284,14 @@
                         oldSentinel.setAttribute("data-next-page", newSentinel.getAttribute("data-next-page") || "");
                         oldSentinel.setAttribute("data-total-pages", newSentinel.getAttribute("data-total-pages") || "1");
                         var label = document.getElementById("deals-load-more-label");
-                        if (label) {
-                            label.textContent = newSentinel.getAttribute("data-next-page")
-                                ? "Scroll for more products…"
-                                : "All products loaded";
+                        var loadBtn = document.getElementById("deals-load-more-btn");
+                        if (newSentinel.getAttribute("data-next-page")) {
+                            if (label) label.textContent = "Scroll for more products…";
+                            if (loadBtn) loadBtn.classList.remove("hidden");
+                            oldSentinel.classList.remove("hidden");
+                        } else {
+                            if (label) label.textContent = "All products loaded";
+                            if (loadBtn) loadBtn.classList.add("hidden");
                         }
                     } else if (oldSentinel) {
                         oldSentinel.setAttribute("data-next-page", "");
@@ -190,21 +305,27 @@
                 } else {
                     resultsHost.innerHTML = html;
                     var total = document.getElementById("deals-results");
-                    if (total) {
-                        updateHeroCount(total.getAttribute("data-total") || "0");
-                    }
+                    var count = total ? total.getAttribute("data-total") || "0" : "0";
+                    updateHeroCount(count);
+                    announceResults(count);
                     bindFilterChips();
-                    var url = params.toString() ? "/deals/?" + params.toString() : "/deals/";
-                    window.history.replaceState(null, "", url);
+                    bindSortBar();
+                    bindLoadMore();
+                    var historyUrl = params.toString() ? dealsUrl + "?" + params.toString() : dealsUrl;
+                    window.history.replaceState(null, "", historyUrl);
                 }
                 updateFilterToggleBadge();
                 setupInfiniteScroll();
             })
-            .catch(function () {
-                form.submit();
+            .catch(function (err) {
+                if (err && err.name === "AbortError") {
+                    return;
+                }
+                showError(true);
             })
             .finally(function () {
-                setLoading(false);
+                setLoading(false, false);
+                appendMode = false;
             });
     }
 
@@ -225,7 +346,16 @@
         fetchDeals(1, false);
     });
 
-    form.addEventListener("change", function () {
+    form.addEventListener("change", function (event) {
+        var target = event.target;
+        if (target && target.id === "category") {
+            var guideSelect = document.getElementById("guide");
+            if (guideSelect) guideSelect.value = "";
+            updateGuideOptions(target.value, "");
+        }
+        if (target && target.classList && target.classList.contains("deals-sort-select")) {
+            syncSortSelects(target.value);
+        }
         fetchDeals(1, false);
     });
 
@@ -244,9 +374,24 @@
         clearLink.addEventListener("click", function (event) {
             event.preventDefault();
             form.reset();
+            syncSortSelects("featured");
+            updateGuideOptions("", "");
             fetchDeals(1, false);
         });
     }
+
+    var retryBtn = document.getElementById("deals-retry-btn");
+    if (retryBtn) {
+        retryBtn.addEventListener("click", function () {
+            fetchDeals(1, false);
+        });
+    }
+
+    resultsHost.addEventListener("click", function (event) {
+        if (event.target && event.target.id === "deals-retry-btn") {
+            fetchDeals(1, false);
+        }
+    });
 
     if (filterToggle && filterPanel) {
         filterToggle.addEventListener("click", function () {
@@ -258,5 +403,12 @@
     applyParamsToForm(currentParams);
     syncCustomPrice();
     bindFilterChips();
+    bindSortBar();
+    bindLoadMore();
     setupInfiniteScroll();
+
+    var categorySelect = document.getElementById("category");
+    if (categorySelect && categorySelect.value) {
+        updateGuideOptions(categorySelect.value, form.elements.namedItem("guide") ? form.elements.namedItem("guide").value : "");
+    }
 })();

@@ -1,7 +1,8 @@
 from django.contrib import messages
-from django.db.models import Q
-from django.http import HttpResponseRedirect
+from django.db.models import Case, F, FloatField, Q, When
+from django.http import HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.generic import DetailView, ListView
 
 from .amazon import get_redirect_url
@@ -28,6 +29,37 @@ class DealsListView(ListView):
         if page:
             exclude = frozenset()
         context["pagination_query"] = build_query_string(self._filter_params, exclude=frozenset({"page"}))
+        context["hero_chips"] = [
+            {"label": "Daily deals", "url": reverse("deals_list") + "?deals=1"},
+            {"label": "Under $50", "url": reverse("deals_list") + "?price=25-50"},
+            {"label": "Amazon", "url": reverse("deals_list") + "?merchant=Amazon"},
+        ]
+        params = self._filter_params
+        has_filters = any(
+            params.get(k)
+            for k in ("q", "deals", "category", "guide", "merchant", "badge", "price", "min_price", "max_price")
+        )
+        context["show_featured_strip"] = not has_filters and not self.request.GET.get("page")
+        if context["show_featured_strip"]:
+            context["featured_deals"] = (
+                Product.objects.filter(is_daily_deal=True)
+                .select_related("guide", "guide__category")
+                .annotate(
+                    savings_pct=Case(
+                        When(
+                            price__isnull=False,
+                            original_price__isnull=False,
+                            original_price__gt=F("price"),
+                            then=(F("original_price") - F("price")) * 100 / F("original_price"),
+                        ),
+                        default=0,
+                        output_field=FloatField(),
+                    )
+                )
+                .order_by("-savings_pct", "-click_count")[:4]
+            )
+        else:
+            context["featured_deals"] = []
         return context
 
     def render_to_response(self, context, **response_kwargs):
@@ -53,24 +85,22 @@ class HomeView(ListView):
     context_object_name = "latest_guides"
 
     def get_queryset(self):
-        return Guide.objects.select_related("category").exclude(is_featured=True)[:6]
+        return Guide.objects.select_related("category").exclude(is_featured=True)[:4]
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["featured_guide"] = (
             Guide.objects.filter(is_featured=True).select_related("category").first()
-            or Guide.objects.select_related("category").first()
         )
-        context["daily_deals"] = Product.objects.filter(is_daily_deal=True).order_by("-created_at")[:12]
+        latest = Guide.objects.select_related("category").order_by("-updated_at").first()
+        context["latest_guide_url"] = (
+            reverse("guide_detail", kwargs={"slug": latest.slug}) if latest else None
+        )
+        context["daily_deals"] = Product.objects.filter(is_daily_deal=True).order_by("-created_at")[:6]
         context["total_products"] = Product.objects.count()
         context["total_daily_deals"] = Product.objects.filter(is_daily_deal=True).count()
         context["latest_blogs"] = BlogPost.objects.select_related("category")[:4]
         context["featured_blog"] = BlogPost.objects.filter(is_featured=True).select_related("category").first()
-        context["category_sections"] = []
-        for cat in Category.objects.prefetch_related("guides"):
-            guides = list(cat.guides.select_related("category").order_by("-updated_at")[:4])
-            if guides:
-                context["category_sections"].append({"category": cat, "guides": guides})
         return context
 
 
@@ -193,6 +223,15 @@ def track_and_redirect(request, product_id):
     )
 
     return HttpResponseRedirect(get_redirect_url(product))
+
+
+def guides_by_category(request):
+    category_slug = request.GET.get("category", "").strip()
+    qs = Guide.objects.filter(products__isnull=False).select_related("category").distinct().order_by("title")
+    if category_slug:
+        qs = qs.filter(category__slug=category_slug)
+    guides = [{"slug": g.slug, "title": g.title} for g in qs]
+    return JsonResponse({"guides": guides})
 
 
 def subscribe(request):

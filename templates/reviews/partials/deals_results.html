@@ -1,4 +1,11 @@
 <div id="deals-results" data-total="{{ paginator.count }}" data-unfiltered="{{ total_unfiltered }}">
+    <div id="deals-aria-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+    <div id="deals-error-banner" class="hidden mb-4 px-4 py-3 rounded-xl bg-coral/10 border border-coral/30 text-sm text-coral flex items-center justify-between gap-3">
+        <span>Couldn't update results. Please try again.</span>
+        <button type="button" id="deals-retry-btn" class="font-semibold underline whitespace-nowrap">Retry</button>
+    </div>
+
     {% if active_filters %}
     <div id="deals-active-filters" class="flex flex-wrap items-center gap-2 mb-5">
         <span class="text-xs font-bold uppercase tracking-wider text-navy/40">Active:</span>
@@ -21,14 +28,47 @@
             {% if paginator.count != total_unfiltered %}of <span id="deals-unfiltered">{{ total_unfiltered }}</span>{% endif %} products
             {% if is_paginated %}<span id="deals-page-info"> · page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>{% else %}<span id="deals-page-info"></span>{% endif %}
         </p>
-        <p id="deals-loading-indicator" class="hidden text-sm text-coral font-semibold flex items-center gap-2">
-            <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-            </svg>
-            Updating…
-        </p>
+        <div class="flex items-center gap-3">
+            <p id="deals-loading-indicator" class="hidden text-sm text-coral font-semibold flex items-center gap-2">
+                <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                </svg>
+                Updating…
+            </p>
+            <label for="sort-bar" class="text-xs font-bold uppercase tracking-wider text-navy/50 hidden sm:inline">Sort</label>
+            <select id="sort-bar"
+                    class="deals-sort-select border border-warm bg-cream rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-coral/40">
+                {% for value, label in sort_options %}
+                <option value="{{ value }}" {% if current_sort == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
     </div>
+
+    <div id="deals-skeleton" class="hidden grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 mb-5">
+        {% for i in "123456" %}
+        <div class="skeleton-card">
+            <div class="skeleton-img"></div>
+            <div class="skeleton-line medium"></div>
+            <div class="skeleton-line short"></div>
+            <div class="skeleton-line" style="margin-bottom: 1rem;"></div>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% if show_featured_strip and featured_deals %}
+    <section id="deals-featured-strip" class="mb-8">
+        <h2 class="font-serif text-xl font-bold text-navy mb-4">Today's top deals</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+            {% for product in featured_deals %}
+            {% include "reviews/partials/deal_card.html" with product=product %}
+            {% endfor %}
+        </div>
+    </section>
+    {% else %}
+    <section id="deals-featured-strip" class="hidden"></section>
+    {% endif %}
 
     {% if products %}
     <div id="deals-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
@@ -37,10 +77,14 @@
 
     {% if page_obj.has_next %}
     <div id="deals-load-more-sentinel"
-         class="col-span-full flex justify-center py-10"
+         class="col-span-full flex flex-col items-center gap-3 py-10"
          data-next-page="{{ page_obj.next_page_number }}"
          data-total-pages="{{ page_obj.paginator.num_pages }}">
         <p class="text-sm text-navy/50" id="deals-load-more-label">Scroll for more products…</p>
+        <button type="button" id="deals-load-more-btn"
+                class="btn-secondary text-sm">
+            Load more products
+        </button>
     </div>
     {% else %}
     <div id="deals-load-more-sentinel" class="hidden" data-next-page="" data-total-pages="{{ page_obj.paginator.num_pages|default:1 }}"></div>
@@ -63,8 +107,12 @@
     <div class="text-center py-16 bg-white border border-warm rounded-2xl" id="deals-empty-state">
         <p class="font-serif text-xl font-bold text-navy mb-2">No products match your filters</p>
         <p class="text-navy/60 text-sm mb-6">Try widening your price range or clearing a filter.</p>
+        <div class="flex flex-wrap justify-center gap-2 mb-6">
+            <button type="button" class="deals-suggest-filter text-xs font-semibold bg-cream border border-warm hover:border-coral text-navy px-3 py-1.5 rounded-full" data-clear-price="1">Clear price filter</button>
+            <button type="button" class="deals-suggest-filter text-xs font-semibold bg-cream border border-warm hover:border-coral text-navy px-3 py-1.5 rounded-full" data-clear-all="1">All products</button>
+        </div>
         <button type="button" id="deals-clear-all"
-                class="inline-block bg-coral text-white font-semibold px-6 py-2.5 rounded-xl text-sm">
+                class="inline-block bg-coral hover:bg-coral/90 text-white font-semibold px-6 py-2.5 rounded-xl text-sm transition-colors">
             View all products
         </button>
     </div>

@@ -1,0 +1,17 @@
+<div id="subscribe-modal" class="hidden fixed inset-0 bg-navy/60 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="subscribe-modal-title">
+    <div class="bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl">
+        <h3 id="subscribe-modal-title" class="font-serif text-xl font-bold text-navy mb-2">Get the best deals</h3>
+        <p class="text-sm text-navy/70 mb-4">Weekly picks and price drops, straight to your inbox.</p>
+        <form action="{% url 'subscribe' %}" method="post" class="space-y-3">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.path }}">
+            <input type="email" name="email" required placeholder="you@example.com"
+                   class="w-full border border-warm bg-cream rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-coral/40">
+            <div class="flex gap-2">
+                <button type="submit" class="flex-1 bg-coral hover:bg-coral/90 text-white font-semibold py-2.5 rounded-lg text-sm transition-colors">Subscribe</button>
+                <button type="button" data-subscribe-close
+                        class="px-4 py-2.5 border border-warm rounded-lg text-sm text-navy hover:border-navy/30">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>

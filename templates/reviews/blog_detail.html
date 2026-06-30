@@ -27,7 +27,7 @@
                 <img src="{{ blog.featured_image_url }}" alt="{{ blog.title }}" class="w-full h-full object-cover" loading="lazy">
             </div>
 
-            <div class="prose prose-lg max-w-none text-navy/85 leading-relaxed space-y-5">
+            <div class="article-body max-w-none">
                 {% for paragraph in blog.get_body_paragraphs %}
                 <p>{{ paragraph }}</p>
                 {% endfor %}

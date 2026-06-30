@@ -1,165 +1,173 @@
-{% extends "reviews/base.html" %}
-{% load static %}
-
-{% block title %}Deals &amp; Products — {{ site_name }}{% endblock %}
-
-{% block extra_head %}
-<style>
-    .filter-panel-open { display: block !important; }
-    @media (min-width: 1024px) {
-        #deals-filter-panel { display: block !important; }
-    }
-    .deal-card.lazy-card {
-        content-visibility: auto;
-        contain-intrinsic-size: 420px;
-    }
-    .deal-card.lazy-card img {
-        background: #f5f0eb;
-    }
-</style>
-{% endblock %}
-
-{% block content %}
-<section class="bg-navy text-white">
-    <div class="max-w-7xl mx-auto px-4 py-10 md:py-14">
-        <p class="text-sage text-xs font-bold uppercase tracking-widest mb-2">Shop smarter</p>
-        <h1 class="font-serif text-3xl md:text-5xl font-bold leading-tight">Deals &amp; products</h1>
-        <p class="text-white/70 mt-3 max-w-2xl text-lg">
-            <span id="deals-hero-count">{{ paginator.count }}</span> editor-tested picks from Amazon and Walmart — filters update instantly.
-        </p>
-    </div>
-</section>
-
-<div class="max-w-7xl mx-auto px-4 py-8">
-    <div class="lg:grid lg:grid-cols-[280px_1fr] lg:gap-8 items-start">
-
-        <aside class="mb-6 lg:mb-0">
-            <button type="button" id="filter-toggle"
-                    class="lg:hidden w-full flex items-center justify-between bg-white border border-warm rounded-xl px-4 py-3 font-semibold text-navy mb-3">
-                <span>Filters &amp; sort</span>
-                <span class="text-coral text-sm" data-filter-badge>{% if active_filters %}{{ active_filters|length }} active{% else %}Show{% endif %}</span>
-            </button>
-
-            <div id="deals-filter-panel" class="hidden lg:block bg-white border border-warm rounded-2xl p-5 shadow-sm lg:sticky lg:top-24">
-                <form method="get" action="{% url 'deals_list' %}" class="space-y-6" id="deals-filter-form">
-                    <div>
-                        <label for="q" class="block text-xs font-bold uppercase tracking-wider text-navy/50 mb-2">Search</label>
-                        <input type="search" name="q" id="q" value="{{ filter_params.q }}"
-                               placeholder="Product name…"
-                               autocomplete="off"
-                               class="w-full border border-warm bg-cream rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-coral/40">
-                    </div>
-
-                    <div>
-                        <label for="sort" class="block text-xs font-bold uppercase tracking-wider text-navy/50 mb-2">Sort by</label>
-                        <select name="sort" id="sort"
-                                class="w-full border border-warm bg-cream rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-coral/40">
-                            {% for value, label in sort_options %}
-                            <option value="{{ value }}" {% if current_sort == value %}selected{% endif %}>{{ label }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-
-                    <div>
-                        <p class="text-xs font-bold uppercase tracking-wider text-navy/50 mb-2">Deal type</p>
-                        <div class="space-y-2">
-                            <label class="flex items-center gap-2 text-sm cursor-pointer">
-                                <input type="radio" name="deals" value="" {% if not show_deals_only %}checked{% endif %}
-                                       class="text-coral focus:ring-coral">
-                                <span>All products</span>
-                            </label>
-                            <label class="flex items-center gap-2 text-sm cursor-pointer">
-                                <input type="radio" name="deals" value="1" {% if show_deals_only %}checked{% endif %}
-                                       class="text-coral focus:ring-coral">
-                                <span class="flex items-center gap-1.5">
-                                    Daily deals only
-                                    <span class="text-[10px] font-bold bg-coral/10 text-coral px-1.5 py-0.5 rounded">Sale</span>
-                                </span>
-                            </label>
-                        </div>
-                    </div>
-
-                    <div>
-                        <label for="merchant" class="block text-xs font-bold uppercase tracking-wider text-navy/50 mb-2">Store</label>
-                        <select name="merchant" id="merchant"
-                                class="w-full border border-warm bg-cream rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-coral/40">
-                            {% for value, label in merchant_options %}
-                            <option value="{{ value }}" {% if filter_params.merchant == value %}selected{% endif %}>{{ label }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-
-                    <div>
-                        <label for="category" class="block text-xs font-bold uppercase tracking-wider text-navy/50 mb-2">Category</label>
-                        <select name="category" id="category"
-                                class="w-full border border-warm bg-cream rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-coral/40">
-                            <option value="">All categories</option>
-                            {% for cat in categories %}
-                            <option value="{{ cat.slug }}" {% if filter_params.category == cat.slug %}selected{% endif %}>{{ cat.name }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-
-                    <div>
-                        <label for="guide" class="block text-xs font-bold uppercase tracking-wider text-navy/50 mb-2">Guide</label>
-                        <select name="guide" id="guide"
-                                class="w-full border border-warm bg-cream rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-coral/40">
-                            <option value="">All guides</option>
-                            {% for g in guides %}
-                            <option value="{{ g.slug }}" {% if filter_params.guide == g.slug %}selected{% endif %}>{{ g.title }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-
-                    <div>
-                        <label for="price" class="block text-xs font-bold uppercase tracking-wider text-navy/50 mb-2">Price range</label>
-                        <select name="price" id="price"
-                                class="w-full border border-warm bg-cream rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-coral/40">
-                            {% for value, label in price_ranges %}
-                            <option value="{{ value }}" {% if filter_params.price == value %}selected{% endif %}>{{ label }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-
-                    <div>
-                        <p class="text-xs font-bold uppercase tracking-wider text-navy/50 mb-2">Custom price</p>
-                        <div class="grid grid-cols-2 gap-2">
-                            <input type="number" name="min_price" min="0" step="1" placeholder="Min $"
-                                   value="{{ filter_params.min_price }}"
-                                   class="border border-warm bg-cream rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-coral/40">
-                            <input type="number" name="max_price" min="0" step="1" placeholder="Max $"
-                                   value="{{ filter_params.max_price }}"
-                                   class="border border-warm bg-cream rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-coral/40">
-                        </div>
-                    </div>
-
-                    <div>
-                        <label for="badge" class="block text-xs font-bold uppercase tracking-wider text-navy/50 mb-2">Editor's pick</label>
-                        <select name="badge" id="badge"
-                                class="w-full border border-warm bg-cream rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-coral/40">
-                            {% for value, label in badge_options %}
-                            <option value="{{ value }}" {% if filter_params.badge == value %}selected{% endif %}>{{ label }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-
-                    <div class="pt-2 border-t border-warm">
-                        <button type="button" id="deals-clear-all-link"
-                                class="w-full text-center border border-warm hover:border-navy/30 text-navy font-semibold py-2.5 rounded-xl text-sm transition-colors">
-                            Clear all filters
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </aside>
-
-        <main id="deals-results-host">
-            {% include "reviews/partials/deals_results.html" %}
-        </main>
-    </div>
-</div>
-{% endblock %}
-
-{% block extra_js %}
-<script src="{% static 'js/deals-filters.js' %}"></script>
-{% endblock %}
+{% extends "reviews/base.html" %}
+{% load static %}
+
+{% block title %}Deals &amp; Products — {{ site_name }}{% endblock %}
+
+{% block extra_head %}
+<style>
+    .filter-panel-open { display: block !important; }
+    @media (min-width: 1024px) {
+        #deals-filter-panel { display: block !important; }
+    }
+    .deal-card.lazy-card {
+        content-visibility: auto;
+        contain-intrinsic-size: 420px;
+    }
+    .deal-card.lazy-card img {
+        background: #f5f0eb;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="bg-navy text-white">
+    <div class="page-container py-10 md:py-14">
+        <p class="text-sage text-xs font-bold uppercase tracking-widest mb-2">Shop smarter</p>
+        <h1 class="font-serif text-3xl md:text-5xl font-bold leading-tight">Deals &amp; products</h1>
+        <p class="text-white/70 mt-3 max-w-2xl text-lg">
+            <span id="deals-hero-count">{{ paginator.count }}</span> editor-tested picks from Amazon and Walmart — filters update instantly.
+        </p>
+        <div class="flex flex-wrap gap-2 mt-6">
+            {% for chip in hero_chips %}
+            <a href="{{ chip.url }}" class="text-sm font-semibold bg-white/10 hover:bg-white/20 border border-white/20 text-white px-4 py-2 rounded-full transition-colors">{{ chip.label }}</a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<div class="page-container py-8">
+    <div class="lg:grid lg:grid-cols-[280px_1fr] lg:gap-8 items-start">
+
+        <aside class="mb-6 lg:mb-0">
+            <button type="button" id="filter-toggle"
+                    class="lg:hidden w-full flex items-center justify-between bg-white border border-warm rounded-xl px-4 py-3 font-semibold text-navy mb-3">
+                <span>Filters &amp; sort</span>
+                <span class="text-coral text-sm" data-filter-badge>{% if active_filters %}{{ active_filters|length }} active{% else %}Show{% endif %}</span>
+            </button>
+
+            <div id="deals-filter-panel" class="hidden lg:block bg-white border border-warm rounded-2xl p-5 shadow-sm lg:sticky lg:top-24">
+                <form method="get" action="{% url 'deals_list' %}" class="space-y-6" id="deals-filter-form"
+                      data-deals-url="{% url 'deals_list' %}"
+                      data-guides-api-url="{% url 'guides_by_category' %}">
+                    <input type="hidden" name="sort" id="sort" value="{{ current_sort }}">
+                    <div>
+                        <label for="q" class="block text-xs font-bold uppercase tracking-wider text-navy/50 mb-2">Search</label>
+                        <input type="search" name="q" id="q" value="{{ filter_params.q }}"
+                               placeholder="Product name…"
+                               autocomplete="off"
+                               class="w-full border border-warm bg-cream rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-coral/40">
+                    </div>
+
+                    <div class="lg:hidden">
+                        <label for="sort-sidebar" class="block text-xs font-bold uppercase tracking-wider text-navy/50 mb-2">Sort by</label>
+                        <select id="sort-sidebar"
+                                class="w-full border border-warm bg-cream rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-coral/40 deals-sort-select">
+                            {% for value, label in sort_options %}
+                            <option value="{{ value }}" {% if current_sort == value %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-wider text-navy/50 mb-2">Deal type</p>
+                        <div class="space-y-2">
+                            <label class="flex items-center gap-2 text-sm cursor-pointer">
+                                <input type="radio" name="deals" value="" {% if not show_deals_only %}checked{% endif %}
+                                       class="text-coral focus:ring-coral">
+                                <span>All products</span>
+                            </label>
+                            <label class="flex items-center gap-2 text-sm cursor-pointer">
+                                <input type="radio" name="deals" value="1" {% if show_deals_only %}checked{% endif %}
+                                       class="text-coral focus:ring-coral">
+                                <span class="flex items-center gap-1.5">
+                                    Daily deals only
+                                    <span class="text-[10px] font-bold bg-coral/10 text-coral px-1.5 py-0.5 rounded">Sale</span>
+                                </span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="merchant" class="block text-xs font-bold uppercase tracking-wider text-navy/50 mb-2">Store</label>
+                        <select name="merchant" id="merchant"
+                                class="w-full border border-warm bg-cream rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-coral/40">
+                            {% for value, label in merchant_options %}
+                            <option value="{{ value }}" {% if filter_params.merchant == value %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="category" class="block text-xs font-bold uppercase tracking-wider text-navy/50 mb-2">Category</label>
+                        <select name="category" id="category"
+                                class="w-full border border-warm bg-cream rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-coral/40">
+                            <option value="">All categories</option>
+                            {% for cat in categories %}
+                            <option value="{{ cat.slug }}" {% if filter_params.category == cat.slug %}selected{% endif %}>{{ cat.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="guide" class="block text-xs font-bold uppercase tracking-wider text-navy/50 mb-2">Guide</label>
+                        <select name="guide" id="guide"
+                                class="w-full border border-warm bg-cream rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-coral/40">
+                            <option value="">All guides</option>
+                            {% for g in guides %}
+                            <option value="{{ g.slug }}" {% if filter_params.guide == g.slug %}selected{% endif %}>{{ g.title }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="price" class="block text-xs font-bold uppercase tracking-wider text-navy/50 mb-2">Price range</label>
+                        <select name="price" id="price"
+                                class="w-full border border-warm bg-cream rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-coral/40">
+                            {% for value, label in price_ranges %}
+                            <option value="{{ value }}" {% if filter_params.price == value %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-wider text-navy/50 mb-2">Custom price</p>
+                        <div class="grid grid-cols-2 gap-2">
+                            <input type="number" name="min_price" min="0" step="1" placeholder="Min $"
+                                   value="{{ filter_params.min_price }}"
+                                   class="border border-warm bg-cream rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-coral/40">
+                            <input type="number" name="max_price" min="0" step="1" placeholder="Max $"
+                                   value="{{ filter_params.max_price }}"
+                                   class="border border-warm bg-cream rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-coral/40">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="badge" class="block text-xs font-bold uppercase tracking-wider text-navy/50 mb-2">Editor's pick</label>
+                        <select name="badge" id="badge"
+                                class="w-full border border-warm bg-cream rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-coral/40">
+                            {% for value, label in badge_options %}
+                            <option value="{{ value }}" {% if filter_params.badge == value %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="pt-2 border-t border-warm">
+                        <button type="button" id="deals-clear-all-link"
+                                class="w-full text-center border border-warm hover:border-navy/30 text-navy font-semibold py-2.5 rounded-xl text-sm transition-colors">
+                            Clear all filters
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </aside>
+
+        <main id="deals-results-host">
+            {% include "reviews/partials/deals_results.html" %}
+        </main>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/deals-filters.js' %}"></script>
+{% endblock %}

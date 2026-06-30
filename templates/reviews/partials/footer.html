@@ -1,0 +1,49 @@
+{% load static %}
+<footer class="border-t border-warm mt-16 bg-navy text-white">
+    <div class="page-container py-12">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-10">
+            <div>
+                <div class="flex items-center gap-2 mb-2">
+                    <img src="{% static 'logo.svg' %}" alt="" class="w-6 h-6 brightness-0 invert">
+                    <p class="font-serif text-lg">{{ site_name }}</p>
+                </div>
+                <p class="text-sm text-white/70">Independent reviews and deals for USA &amp; Canada shoppers.</p>
+            </div>
+            <div>
+                <p class="text-xs font-bold uppercase tracking-wider text-white/50 mb-3">Explore</p>
+                <ul class="space-y-2 text-sm">
+                    <li><a href="{% url 'home' %}" class="text-white/80 hover:text-coral transition-colors">Reviews</a></li>
+                    <li><a href="{% url 'blog_list' %}" class="text-white/80 hover:text-coral transition-colors">Blog</a></li>
+                    <li><a href="{% url 'deals_list' %}" class="text-white/80 hover:text-coral transition-colors">Deals</a></li>
+                    {% for cat in nav_categories|slice:":4" %}
+                    <li><a href="{% url 'category_list' cat.slug %}" class="text-white/80 hover:text-coral transition-colors">{{ cat.name }}</a></li>
+                    {% endfor %}
+                </ul>
+            </div>
+            <div>
+                <p class="text-xs font-bold uppercase tracking-wider text-white/50 mb-3">Trust</p>
+                <ul class="space-y-2 text-sm">
+                    <li><a href="{% url 'home' %}" class="text-white/80 hover:text-coral transition-colors">How we review</a></li>
+                    <li><a href="{% url 'deals_list' %}" class="text-white/80 hover:text-coral transition-colors">Editor-tested picks</a></li>
+                    <li><span class="text-white/60">Affiliate disclosure: we may earn a commission on purchases.</span></li>
+                </ul>
+            </div>
+            <div>
+                <p class="text-sm font-semibold mb-2">Get deals in your inbox</p>
+                <form action="{% url 'subscribe' %}" method="post" class="flex gap-2">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.path }}">
+                    <input type="email" name="email" required placeholder="you@example.com"
+                           class="grow border-0 rounded-lg px-3 py-2 text-sm text-navy focus:ring-2 focus:ring-coral">
+                    <button type="submit" class="bg-coral hover:bg-coral/90 text-white font-semibold px-4 py-2 rounded-lg text-sm whitespace-nowrap transition-colors">
+                        Subscribe
+                    </button>
+                </form>
+            </div>
+        </div>
+        <div class="border-t border-white/10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/40">
+            <p>&copy; {% now "Y" %} {{ site_name }}. All rights reserved.</p>
+            <p>When you buy through our links, we may earn a commission.</p>
+        </div>
+    </div>
+</footer>
