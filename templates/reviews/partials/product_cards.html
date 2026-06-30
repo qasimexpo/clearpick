@@ -1,0 +1,18 @@
+{% for product in products %}
+<article class="bg-white border border-warm rounded-xl p-4 flex gap-4 hover:shadow-md transition-shadow">
+    <div class="w-20 h-20 flex-shrink-0 bg-cream rounded-lg p-2 flex items-center justify-center">
+        <img src="{{ product.image_url }}" alt="{{ product.name }}" class="max-h-full max-w-full object-contain" loading="lazy">
+    </div>
+    <div class="flex flex-col flex-grow min-w-0">
+        {% if product.award_badge != "None" %}
+        <span class="inline-block self-start text-xs font-bold uppercase px-2 py-0.5 rounded mb-1 {{ product.badge_css_class }}">{{ product.award_badge }}</span>
+        {% endif %}
+        <h4 class="font-semibold text-sm text-navy leading-snug">{{ product.name }}</h4>
+        <p class="text-base font-bold text-coral mt-1">{{ product.price_display }}</p>
+        <a href="{% url 'track_and_redirect' product.id %}" rel="nofollow sponsored" target="_blank"
+           class="mt-auto pt-2 inline-block text-center bg-coral hover:bg-coral/90 text-white font-semibold py-2 px-3 rounded-lg text-xs transition-colors">
+            Check Price on Amazon
+        </a>
+    </div>
+</article>
+{% endfor %}

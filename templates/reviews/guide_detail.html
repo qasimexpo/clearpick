@@ -1,0 +1,220 @@
+{% extends "reviews/base.html" %}
+
+{% block title %}{{ guide.title }} — {{ site_name }}{% endblock %}
+
+{% block content %}
+<article class="max-w-7xl mx-auto px-4 py-10">
+    <nav class="text-sm text-gray-500 mb-6">
+        <a href="{% url 'home' %}" class="hover:text-gray-700">Home</a>
+        <span class="mx-2">/</span>
+        <a href="{% url 'category_list' guide.category.slug %}" class="hover:text-gray-700">{{ guide.category.name }}</a>
+    </nav>
+
+    <header class="mb-8 max-w-3xl">
+        <span class="inline-block text-xs font-bold uppercase tracking-wider text-gray-600 bg-gray-100 px-2 py-1 rounded">{{ guide.category.name }}</span>
+        <h1 class="font-serif text-3xl md:text-5xl font-bold text-gray-900 mt-3 leading-tight">{{ guide.title }}</h1>
+        <p class="text-gray-500 mt-4 text-sm">
+            by <span class="font-semibold text-gray-700">{{ guide.author_name }}</span>
+            · Updated <time datetime="{{ guide.updated_at|date:'c' }}">{{ guide.updated_at|date:"F j, Y" }}</time>
+        </p>
+    </header>
+
+    <div class="lg:grid lg:grid-cols-[220px_1fr_240px] lg:gap-10">
+        <!-- Sticky TOC -->
+        <aside class="hidden lg:block">
+            <nav id="toc-desktop" class="sticky top-24">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-gray-500 mb-3">In this guide</h2>
+                <ul id="toc-list" class="space-y-2 text-sm border-l-2 border-gray-200 pl-4">
+                    {% if guide.products.all %}
+                    <li>
+                        <a href="#comparison" class="toc-link text-gray-600 hover:text-gray-900 block py-0.5" data-target="comparison">Everything we recommend</a>
+                    </li>
+                    {% endif %}
+                    {% for product in guide.products.all %}
+                    {% if product.award_badge != "None" %}
+                    <li>
+                        <a href="#product-{{ product.id }}"
+                           class="toc-link text-gray-600 hover:text-gray-900 transition-colors block py-0.5"
+                           data-target="product-{{ product.id }}">
+                            {{ product.award_badge }}
+                        </a>
+                    </li>
+                    {% endif %}
+                    {% endfor %}
+                </ul>
+            </nav>
+        </aside>
+
+        <div>
+            <div class="lg:hidden mb-6">
+                <label for="toc-mobile" class="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">Jump to</label>
+                <select id="toc-mobile" class="w-full border border-gray-300 rounded-lg px-4 py-3 text-sm bg-white">
+                    <option value="">Select a pick…</option>
+                    <option value="#comparison">Everything we recommend</option>
+                    {% for product in guide.products.all %}
+                    {% if product.award_badge != "None" %}
+                    <option value="#product-{{ product.id }}">{{ product.award_badge }}: {{ product.name }}</option>
+                    {% endif %}
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Trust Box (Wirecutter gray) -->
+            <div class="bg-gray-50 border border-gray-200 rounded-lg p-6 mb-8">
+                <h2 class="font-serif text-lg font-bold text-gray-900 mb-2">Why you should trust us</h2>
+                <p class="text-gray-700 leading-relaxed text-sm">{{ guide.trust_text|linebreaks }}</p>
+            </div>
+
+            <div class="mb-10 max-w-3xl">
+                <p class="text-gray-800 text-lg leading-relaxed">{{ guide.intro_text|linebreaks }}</p>
+            </div>
+
+            {% if guide.products.all %}
+            <section id="comparison" class="mb-12 scroll-mt-24 product-card">
+                <h2 class="font-serif text-2xl font-bold text-gray-900 mb-4">Everything we recommend</h2>
+                <div class="overflow-x-auto -mx-4 px-4">
+                    <table class="w-full min-w-[640px] border border-gray-200 text-sm">
+                        <thead>
+                            <tr class="bg-gray-50 border-b border-gray-200">
+                                <th class="text-left p-3 font-semibold text-gray-700">Product</th>
+                                <th class="text-left p-3 font-semibold text-gray-700">Badge</th>
+                                <th class="text-left p-3 font-semibold text-gray-700">Price</th>
+                                <th class="text-left p-3 font-semibold text-gray-700"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for product in guide.products.all %}
+                            <tr class="border-b border-gray-100 hover:bg-gray-50">
+                                <td class="p-3">
+                                    <div class="flex items-center gap-3">
+                                        <img src="{{ product.image_url }}" alt="" class="w-12 h-12 object-contain bg-gray-50 rounded">
+                                        <span class="font-medium text-gray-900">{{ product.name }}</span>
+                                    </div>
+                                </td>
+                                <td class="p-3">
+                                    {% if product.award_badge != "None" %}
+                                    <span class="inline-block px-2 py-0.5 rounded text-xs font-bold {{ product.badge_css_class }}">{{ product.award_badge }}</span>
+                                    {% else %}<span class="text-gray-400">—</span>{% endif %}
+                                </td>
+                                <td class="p-3 font-semibold text-gray-900">{{ product.price_display }}</td>
+                                <td class="p-3">
+                                    <a href="{% url 'track_and_redirect' product.id %}" rel="nofollow sponsored" target="_blank"
+                                       class="inline-block bg-gray-900 hover:bg-gray-800 text-white font-semibold py-1.5 px-4 rounded text-xs whitespace-nowrap">
+                                        Check Price
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+            {% endif %}
+
+            <section class="space-y-10">
+                {% for product in guide.products.all %}
+                <div id="product-{{ product.id }}" class="border border-gray-300 rounded-lg overflow-hidden scroll-mt-24 product-card">
+                    {% if product.award_badge != "None" %}
+                    <div class="px-6 py-3 font-bold text-sm uppercase tracking-wider {{ product.badge_css_class }}">{{ product.award_badge }}</div>
+                    {% endif %}
+                    <div class="p-6 md:p-8">
+                        <div class="md:flex md:gap-8 mb-6">
+                            <div class="md:w-1/3 mb-4 md:mb-0">
+                                <img src="{{ product.image_url }}" alt="{{ product.name }}"
+                                     class="w-full max-w-xs mx-auto object-contain bg-gray-50 rounded-lg p-4">
+                            </div>
+                            <div class="md:w-2/3">
+                                <h3 class="font-serif text-2xl font-bold text-gray-900 mb-2">{{ product.name }}</h3>
+                                <p class="text-2xl font-bold text-gray-900 mb-4">{{ product.price_display }}</p>
+                                <p class="text-gray-700 leading-relaxed">{{ product.description|linebreaks }}</p>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8 border-t border-gray-200 pt-6">
+                            <div>
+                                <h4 class="font-semibold text-gray-900 mb-3">Pros</h4>
+                                <ul class="space-y-2">
+                                    {% for pro in product.get_pros_list %}
+                                    <li class="flex items-start gap-2 text-sm text-gray-700">
+                                        <span class="text-green-600 font-bold flex-shrink-0">✓</span><span>{{ pro }}</span>
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold text-gray-900 mb-3">Cons</h4>
+                                <ul class="space-y-2">
+                                    {% for con in product.get_cons_list %}
+                                    <li class="flex items-start gap-2 text-sm text-gray-700">
+                                        <span class="text-red-600 font-bold flex-shrink-0">✗</span><span>{{ con }}</span>
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        </div>
+                        <a href="{% url 'track_and_redirect' product.id %}" rel="nofollow sponsored" target="_blank"
+                           class="block w-full text-center {% if product.award_badge == 'Our Pick' %}bg-coral hover:bg-coral/90{% else %}bg-navy hover:bg-navy/90{% endif %} text-white font-bold py-4 px-6 rounded-xl text-lg transition-colors">
+                            Check Price on Amazon
+                        </a>
+                    </div>
+                </div>
+                {% endfor %}
+            </section>
+        </div>
+
+        <!-- Related guides sidebar -->
+        <aside class="hidden lg:block">
+            {% if related_guides %}
+            <div class="sticky top-24 border border-gray-200 rounded-lg p-5">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-gray-500 mb-4">Related</h2>
+                <ul class="space-y-4">
+                    {% for rg in related_guides %}
+                    <li>
+                        <a href="{% url 'guide_detail' rg.slug %}" class="group">
+                            <h3 class="text-sm font-bold text-gray-900 group-hover:text-blue-700 leading-snug">{{ rg.title }}</h3>
+                            <p class="text-xs text-gray-400 mt-1">{{ rg.updated_at|date:"F j, Y" }}</p>
+                        </a>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+        </aside>
+    </div>
+</article>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    var mobileSelect = document.getElementById('toc-mobile');
+    if (mobileSelect) {
+        mobileSelect.addEventListener('change', function () {
+            if (this.value) {
+                var target = document.querySelector(this.value);
+                if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                this.value = '';
+            }
+        });
+    }
+    var tocLinks = document.querySelectorAll('.toc-link');
+    var sections = document.querySelectorAll('.product-card');
+    if (tocLinks.length && sections.length) {
+        function updateActiveToc() {
+            var scrollPos = window.scrollY + 140;
+            var currentId = null;
+            sections.forEach(function (s) { if (s.offsetTop <= scrollPos) currentId = s.id; });
+            tocLinks.forEach(function (link) {
+                var active = link.getAttribute('data-target') === currentId;
+                link.classList.toggle('text-gray-900', active);
+                link.classList.toggle('font-semibold', active);
+                link.classList.toggle('border-l-2', active);
+                link.classList.toggle('border-gray-900', active);
+                link.classList.toggle('-ml-[2px]', active);
+            });
+        }
+        window.addEventListener('scroll', updateActiveToc, { passive: true });
+        updateActiveToc();
+    }
+})();
+</script>
+{% endblock %}

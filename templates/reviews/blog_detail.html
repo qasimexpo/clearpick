@@ -1,0 +1,78 @@
+{% extends "reviews/base.html" %}
+
+{% block title %}{{ blog.title }} — {{ site_name }}{% endblock %}
+
+{% block content %}
+<article class="max-w-7xl mx-auto px-4 py-10">
+    <nav class="text-sm text-navy/50 mb-6">
+        <a href="{% url 'home' %}" class="hover:text-coral">Home</a>
+        <span class="mx-2">/</span>
+        <a href="{% url 'blog_list' %}" class="hover:text-coral">Blog</a>
+        <span class="mx-2">/</span>
+        <span class="text-navy">{{ blog.category.name }}</span>
+    </nav>
+
+    <div class="lg:grid lg:grid-cols-[1fr_320px] lg:gap-12">
+        <div>
+            <header class="mb-8">
+                <span class="inline-block text-xs font-bold uppercase tracking-wider text-sage bg-sage/10 px-2 py-1 rounded">{{ blog.category.name }}</span>
+                <h1 class="font-serif text-3xl md:text-4xl font-bold text-navy mt-4 leading-tight">{{ blog.title }}</h1>
+                <p class="text-navy/60 mt-4 text-sm">
+                    by <span class="font-semibold text-navy">{{ blog.author_name }}</span>
+                    · {{ blog.published_at|date:"F j, Y" }}
+                </p>
+            </header>
+
+            <div class="aspect-video rounded-2xl overflow-hidden mb-10 shadow-md">
+                <img src="{{ blog.featured_image_url }}" alt="{{ blog.title }}" class="w-full h-full object-cover" loading="lazy">
+            </div>
+
+            <div class="prose prose-lg max-w-none text-navy/85 leading-relaxed space-y-5">
+                {% for paragraph in blog.get_body_paragraphs %}
+                <p>{{ paragraph }}</p>
+                {% endfor %}
+            </div>
+
+            {% if blog.recommended_products.all %}
+            <section class="mt-12 lg:hidden">
+                <h2 class="font-serif text-2xl font-bold text-navy mb-6">Products we recommend</h2>
+                <div class="space-y-4">
+                    {% include "reviews/partials/product_cards.html" with products=blog.recommended_products.all %}
+                </div>
+            </section>
+            {% endif %}
+        </div>
+
+        {% if blog.recommended_products.all %}
+        <aside class="hidden lg:block">
+            <div class="sticky top-28 bg-white border border-warm rounded-2xl p-5 shadow-sm">
+                <h2 class="font-serif text-lg font-bold text-navy mb-1">Products we recommend</h2>
+                <p class="text-xs text-navy/50 mb-5">Our tested picks from this article</p>
+                <div class="space-y-4">
+                    {% include "reviews/partials/product_cards.html" with products=blog.recommended_products.all %}
+                </div>
+            </div>
+        </aside>
+        {% endif %}
+    </div>
+
+    {% if more_blogs %}
+    <section class="mt-16 pt-10 border-t border-warm">
+        <h2 class="font-serif text-2xl font-bold text-navy mb-6">More from the blog</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {% for b in more_blogs %}
+            <a href="{% url 'blog_detail' b.slug %}" class="group block bg-white border border-warm rounded-xl overflow-hidden hover:shadow-md transition-shadow">
+                <div class="aspect-video overflow-hidden">
+                    <img src="{{ b.featured_image_url }}" alt="" class="w-full h-full object-cover group-hover:scale-105 transition-transform" loading="lazy">
+                </div>
+                <div class="p-4">
+                    <h3 class="font-serif font-bold text-navy group-hover:text-coral transition-colors">{{ b.title }}</h3>
+                    <p class="text-xs text-navy/50 mt-2">{{ b.published_at|date:"F j, Y" }}</p>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+</article>
+{% endblock %}
